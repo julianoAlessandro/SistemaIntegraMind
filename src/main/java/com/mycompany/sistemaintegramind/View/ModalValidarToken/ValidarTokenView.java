@@ -14,7 +14,7 @@ import javax.swing.JOptionPane;
  * @author Micro
  */
 public class ValidarTokenView extends javax.swing.JFrame {
-    
+
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ValidarTokenView.class.getName());
 
     /**
@@ -110,73 +110,82 @@ public class ValidarTokenView extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAtivarLicencaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtivarLicencaActionPerformed
-       
 
+        /*
+       //2026-12-03 juliano: usar quando necessário para limpar uma data retrocidida pelo usuario
+        LicencaService service = new LicencaService();
+        service.redefinirProtecaoData();
 
-    String token = txtAreaToken.getText().trim();
-
-    //2026-11-25 Juliano: Verifica se o campo está vazio
-    if (token.isEmpty()) {
         JOptionPane.showMessageDialog(
                 this,
-                "Informe o token da licença.",
-                "Atenção",
-                JOptionPane.WARNING_MESSAGE
+                "Proteção de data redefinida com sucesso!"
         );
-        return;
-    }
+             
+        
+         */
+        String token = txtAreaToken.getText().trim();
 
-    try {
-
-        //2026-11-25 Juliano: Chama o serviço de ativação
-        LicencaService licencaService = new LicencaService();
-
-        boolean ativada = licencaService.ativarLicenca(token);
-
-        // 2026-11-25 Juliano: Se não ativar, permanece na tela
-        if (!ativada) {
-
+        //2026-11-25 Juliano: Verifica se o campo está vazio
+        if (token.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Token inválido ou licença não autorizada.",
-                    "Falha na ativação",
-                    JOptionPane.ERROR_MESSAGE
+                    "Informe o token da licença.",
+                    "Atenção",
+                    JOptionPane.WARNING_MESSAGE
             );
-
             return;
         }
 
-        //2026-11-25 Juliano: Licença ativada com sucesso
-        JOptionPane.showMessageDialog(
-                this,
-                "Licença ativada com sucesso!\nBem-vindo ao IntegraMIND.",
-                "Ativação concluída",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+        try {
 
-        
-        this.dispose();
+            //2026-11-25 Juliano: Chama o serviço de ativação
+            LicencaService licencaService = new LicencaService();
 
-        //2026-11-25 Juliano: Abre a tela de login
-        JFrame frameLogin = new JFrame("IntegraMIND - Login");
+            boolean ativada = licencaService.ativarLicenca(token);
 
-        frameLogin.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frameLogin.setContentPane(new LoginView());
-        frameLogin.setExtendedState(JFrame.MAXIMIZED_BOTH);
-        frameLogin.setLocationRelativeTo(null);
-        frameLogin.setVisible(true);
+            // 2026-11-25 Juliano: Se não ativar, permanece na tela
+            if (!ativada) {
 
-    } catch (Exception e) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Token inválido ou licença não autorizada.",
+                        "Falha na ativação",
+                        JOptionPane.ERROR_MESSAGE
+                );
 
-        JOptionPane.showMessageDialog(
-                this,
-                "Erro ao ativar a licença:\n" + e.getMessage(),
-                "Erro",
-                JOptionPane.ERROR_MESSAGE
-        );
+                return;
+            }
 
-        e.printStackTrace();
-    }
+            //2026-11-25 Juliano: Licença ativada com sucesso
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Licença ativada com sucesso!\nBem-vindo ao IntegraMIND.",
+                    "Ativação concluída",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+            this.dispose();
+
+            //2026-11-25 Juliano: Abre a tela de login
+            JFrame frameLogin = new JFrame("IntegraMIND - Login");
+
+            frameLogin.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            frameLogin.setContentPane(new LoginView());
+            frameLogin.setExtendedState(JFrame.MAXIMIZED_BOTH);
+            frameLogin.setLocationRelativeTo(null);
+            frameLogin.setVisible(true);
+
+        } catch (Exception e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Erro ao ativar a licença:\n" + e.getMessage(),
+                    "Erro",
+                    JOptionPane.ERROR_MESSAGE
+            );
+
+            e.printStackTrace();
+        }
 
 
     }//GEN-LAST:event_btnAtivarLicencaActionPerformed

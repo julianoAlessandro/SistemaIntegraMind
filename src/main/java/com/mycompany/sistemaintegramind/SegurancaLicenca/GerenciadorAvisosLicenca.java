@@ -4,7 +4,7 @@ import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca15DiasView;
 import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca10DiasView;
 import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca5DiasView;
 import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca1DiaView;
-
+import com.mycompany.sistemaintegramind.View.Avisos.LicencaExpirouView;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDate;
@@ -26,14 +26,13 @@ public class GerenciadorAvisosLicenca {
     private JFrame avisoAtual;
 
     //2026-11-28 Juliano: Verifica a cada minuto
-    private static final int INTERVALO_VERIFICACAO =  60 * 1000;
+    private static final int INTERVALO_VERIFICACAO = 60 * 1000;
 
     public GerenciadorAvisosLicenca(LicencaService service, Licenca licenca) {
         this.service = service;
         this.licenca = licenca;
     }
 
-  
     public void iniciar() {
 
         if (timerAvisos != null && timerAvisos.isRunning()) {
@@ -44,7 +43,7 @@ public class GerenciadorAvisosLicenca {
         verificarAviso();
 
         //2026-11-28 Juliano: Continua verificando a licença
-        timerAvisos = new Timer(INTERVALO_VERIFICACAO,e -> verificarAviso());
+        timerAvisos = new Timer(INTERVALO_VERIFICACAO, e -> verificarAviso());
 
         timerAvisos.start();
     }
@@ -60,16 +59,15 @@ public class GerenciadorAvisosLicenca {
         long diasRestantes = service.calcularDiasRestantes(licenca);
 
         String chave;
-        
+
         long intervalo;
 
         if (diasRestantes == 15) {
 
             chave = "aviso_15_dias";
-            intervalo = 3l * 60 * 60 * 1000;
+            intervalo = 4L * 60 * 60 * 1000;
 
-        }
-        else if (diasRestantes == 10) {
+        } else if (diasRestantes == 10) {
 
             chave = "aviso_10_dias";
             intervalo = 2L * 60 * 60 * 1000;
@@ -96,8 +94,6 @@ public class GerenciadorAvisosLicenca {
 
         long agora = System.currentTimeMillis();
 
-       
-
         // 2026-11-28 Juliano: Evita abrir várias janelas simultaneamente
         if (avisoAtual != null && avisoAtual.isDisplayable()) {
             return;
@@ -115,9 +111,8 @@ public class GerenciadorAvisosLicenca {
         }
     }
 
-     //2026-11-28 Juliano: Exibe a tela correspondente
+    //2026-11-28 Juliano: Exibe a tela correspondente
     private void exibirAviso(String chave, long agora, long diasRestantes) {
-
         System.out.println("ENTROU NO METODO EXIBIR AVISO!");
 
         JFrame telaAviso;
@@ -138,11 +133,16 @@ public class GerenciadorAvisosLicenca {
 
             telaAviso = new ExpiraLicenca1DiaView();
 
+        } else if (diasRestantes <= 0) {
+
+            telaAviso = new LicencaExpirouView();
+
         } else {
             return;
         }
 
-        telaAviso.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        telaAviso.setLocationRelativeTo(null);
+        telaAviso.setVisible(true);
 
         avisoAtual = telaAviso;
 
