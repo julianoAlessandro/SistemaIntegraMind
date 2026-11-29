@@ -9,7 +9,7 @@ package com.mycompany.sistemaintegramind.View.Avisos;
  * @author Micro
  */
 public class ExpiraLicenca15DiasView extends javax.swing.JFrame {
-    
+
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ExpiraLicenca15DiasView.class.getName());
 
     /**
@@ -17,6 +17,8 @@ public class ExpiraLicenca15DiasView extends javax.swing.JFrame {
      */
     public ExpiraLicenca15DiasView() {
         initComponents();
+        //2026-11-28 Juliano: Fecha somente a janela de aviso
+        btnDarOK15Dias.addActionListener(e -> dispose());
     }
 
     /**
@@ -34,7 +36,7 @@ public class ExpiraLicenca15DiasView extends javax.swing.JFrame {
         jLabel4 = new javax.swing.JLabel();
         btnDarOK15Dias = new javax.swing.JButton();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
         jLabel1.setText("Sua Licenca está prestes a vencer !!");
 
