@@ -9,7 +9,7 @@ package com.mycompany.sistemaintegramind.View.Avisos;
  * @author Micro
  */
 public class LicencaExpirouView extends javax.swing.JFrame {
-    
+
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LicencaExpirouView.class.getName());
 
     /**
@@ -17,6 +17,8 @@ public class LicencaExpirouView extends javax.swing.JFrame {
      */
     public LicencaExpirouView() {
         initComponents();
+        //2026-11-28 Juliano: Fecha somente a janela de aviso
+        btnDarOKLicencaExpirou.addActionListener(e -> dispose());
     }
 
     /**
@@ -35,7 +37,7 @@ public class LicencaExpirouView extends javax.swing.JFrame {
         jLabel5 = new javax.swing.JLabel();
         btnDarOKLicencaExpirou = new javax.swing.JButton();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
         jLabel1.setText("Sua licença expirou !!");
 

@@ -17,6 +17,8 @@ public class ExpiraLicenca5DiasView extends javax.swing.JFrame {
      */
     public ExpiraLicenca5DiasView() {
         initComponents();
+        //2026-11-28 Juliano: Fecha somente a janela de aviso
+        btnDarOK5dias.addActionListener(e -> dispose());
     }
 
     /**
@@ -35,7 +37,7 @@ public class ExpiraLicenca5DiasView extends javax.swing.JFrame {
         jLabel4 = new javax.swing.JLabel();
         btnDarOK5dias = new javax.swing.JButton();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
         jLabel1.setText("Sua Licenca está prestes a vencer !!");
 

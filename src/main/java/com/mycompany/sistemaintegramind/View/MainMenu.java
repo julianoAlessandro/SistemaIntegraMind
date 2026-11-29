@@ -10,10 +10,16 @@ import com.mycompany.sistemaintegramind.View.Financeiro.FinanceiroView;
 import com.mycompany.sistemaintegramind.View.Login.LoginView;
 import com.mycompany.sistemaintegramind.View.Pacientes.PacienteView;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
+import com.mycompany.sistemaintegramind.SegurancaLicenca.GerenciadorAvisosLicenca;
 import com.mycompany.sistemaintegramind.SegurancaLicenca.Licenca;
 import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaRepository;
 import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaService;
 import com.mycompany.sistemaintegramind.View.Agenda.AgendaView;
+import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca10DiasView;
+import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca15DiasView;
+import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca1DiaView;
+import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca5DiasView;
+import com.mycompany.sistemaintegramind.View.Avisos.LicencaExpirouView;
 import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
 import com.mycompany.sistemaintegramind.View.Painel.PainelView;
 import com.mycompany.sistemaintegramind.View.Recursos.RecursoView;
@@ -283,7 +289,7 @@ public class MainMenu extends javax.swing.JFrame {
         menu1Layout.setHorizontalGroup(
             menu1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, menu1Layout.createSequentialGroup()
-                .addContainerGap(43, Short.MAX_VALUE)
+                .addContainerGap(48, Short.MAX_VALUE)
                 .addComponent(painelImagemGradiente1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(44, 44, 44))
             .addGroup(menu1Layout.createSequentialGroup()
@@ -301,7 +307,7 @@ public class MainMenu extends javax.swing.JFrame {
                 .addGroup(menu1Layout.createSequentialGroup()
                     .addContainerGap()
                     .addComponent(jLabel4)
-                    .addContainerGap(37, Short.MAX_VALUE)))
+                    .addContainerGap(42, Short.MAX_VALUE)))
         );
         menu1Layout.setVerticalGroup(
             menu1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -341,7 +347,7 @@ public class MainMenu extends javax.swing.JFrame {
         MenuPrincipal.setLayout(MenuPrincipalLayout);
         MenuPrincipalLayout.setHorizontalGroup(
             MenuPrincipalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 305, Short.MAX_VALUE)
+            .addGap(0, 355, Short.MAX_VALUE)
         );
         MenuPrincipalLayout.setVerticalGroup(
             MenuPrincipalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -698,19 +704,27 @@ public class MainMenu extends javax.swing.JFrame {
                 //new MainMenu().setVisible(true);
             }
         });
-
-        //2026-11-25 Juliano: Iniciando primeiro a tela de validação do token antes de ir para a tela de login
+        
+         //2026-11-28 Juliano: Iniciando primeiro a validação da licença
         javax.swing.SwingUtilities.invokeLater(() -> {
 
+            
+            //2026-11-28 Juliano:Buscando uma licença valida no sistema 
             LicencaRepository repository = new LicencaRepository();
             LicencaService service = new LicencaService();
 
-            // Busca a licença no MariaDB
+            //2026-11-28 Juliano: Retorna o objeto da licenca que eu quero para poder confirmar se a licenca é valida ou nao 
             Licenca licenca = repository.buscarLicenca();
 
+            // Calcula os dias restantes
+            /*long diasrestantes = service.calcularDiasRestantes(licenca); */
+            long diasrestantes = 10;
+            System.out.println("DIAS RESTANTES: " + diasrestantes);
+
+            // Verifica a validade da licença
             if (service.verificarLicenca(licenca)) {
 
-                // LICENÇA VÁLIDA: abre o sistema
+                // Abre o sistema normalmente
                 JFrame frame = new JFrame("IntegraMIND");
 
                 frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -719,19 +733,30 @@ public class MainMenu extends javax.swing.JFrame {
                 frame.setLocationRelativeTo(null);
                 frame.setVisible(true);
 
+                //2026-11-28 Juliano: Inicia o gerenciamento dos avisos
+                GerenciadorAvisosLicenca gerenciadorAvisos = new GerenciadorAvisosLicenca(service, licenca);
+                gerenciadorAvisos.iniciar();
+
             } else {
 
-                // SEM LICENÇA OU LICENÇA INVÁLIDA:
-                // Abre a tela de ativação como uma janela independente.
-                ValidarTokenView telaAtivacao = new ValidarTokenView();
+                //2026-11-28 Juliano: Veirfica se a licença expirou abrindo a tela de expiração
+                if (licenca != null && diasrestantes < 0) {
 
-                telaAtivacao.setLocationRelativeTo(null);
-                telaAtivacao.setVisible(true);
+                    LicencaExpirouView licencaexpirou = new LicencaExpirouView();
+                    licencaexpirou.setLocationRelativeTo(null);
+                    licencaexpirou.setVisible(true);
 
+                } else {
+
+                    // Sem licença ou licença inválida
+                    ValidarTokenView telaAtivacao = new ValidarTokenView();
+
+                    telaAtivacao.setLocationRelativeTo(null);
+                    telaAtivacao.setVisible(true);
+                }
             }
 
         });
-
     }
 
 

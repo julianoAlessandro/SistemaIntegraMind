@@ -1,6 +1,7 @@
 package com.mycompany.sistemaintegramind.SegurancaLicenca;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 public class LicencaService {
 
@@ -90,7 +91,6 @@ public class LicencaService {
             licenca.setDataAtivacao(hoje);
             licenca.setStatus("ATIVA");
 
-            
             LicencaRepository repository = new LicencaRepository();
 
             repository.salvarOuAtualizar(licenca);
@@ -104,4 +104,15 @@ public class LicencaService {
         }
     }
 
+    //2026-11-28 Juliano: Calcula os dias restantes da licença
+    public long calcularDiasRestantes(Licenca licenca) {
+
+        if (licenca == null || licenca.getDataVencimento() == null) {
+            return -1;
+        }
+
+        LocalDate hoje = LocalDate.now();
+
+        return ChronoUnit.DAYS.between(hoje, licenca.getDataVencimento());
+    }
 }
