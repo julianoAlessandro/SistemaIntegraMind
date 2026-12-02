@@ -2,6 +2,7 @@ package com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil;
 
 import com.mycompany.sistemaintegramind.View.Componentes.ComponenteUtil;
 import com.mycompany.sistemaintegramind.View.Componentes.Container;
+import com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader;
 import com.mycompany.sistemaintegramind.util.Utilitarios.ImagemUtil;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -56,7 +57,8 @@ public final class FichaDocumentosDesignUtil {
             JButton btnLimparPesquisaDocumentos,
             JButton btnAdicionarDocumentos,
             final JScrollPane scroDocumentos,
-            final JPanel pnlListarDocumentosPaciente
+            final JPanel pnlListarDocumentosPaciente,
+            SeletorPacienteHeader seletorPacienteHeader
     ) {
         viewRoot.removeAll();
         viewRoot.setBackground(new Color(245, 248, 252));
@@ -105,6 +107,13 @@ public final class FichaDocumentosDesignUtil {
 
         painelHeader.add(tileIconePrincipal, BorderLayout.WEST);
         painelHeader.add(painelTextosHeader, BorderLayout.CENTER);
+        if (seletorPacienteHeader != null) {
+            JPanel wrapperSeletor = new JPanel(new BorderLayout());
+            wrapperSeletor.setOpaque(false);
+            wrapperSeletor.setBorder(new EmptyBorder(0, 0, 0, 0));
+            wrapperSeletor.add(seletorPacienteHeader, BorderLayout.CENTER);
+            painelHeader.add(wrapperSeletor, BorderLayout.EAST);
+        }
 
         JPanel linhaVerde = new JPanel();
         linhaVerde.setBackground(new Color(46, 184, 92));

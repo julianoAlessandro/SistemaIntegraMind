@@ -36,6 +36,8 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JPopupMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -77,7 +79,10 @@ public final class FichaProntuarioDesignUtil {
             JButton btnLimparPesquisa,
             JButton btnGravarAudioEvolucaoClinicaPaciente,
             JButton btnLimparEvolucao,
-            JButton btnSalvarEvolucao
+            JButton btnSalvarEvolucao,
+            JTextField txtNomeProfissional,
+            JTextField txtCrpProfissional,
+            final JButton btnImprimirHistoricoNotas
     ) {
         containerNovaEvolucao.setCardStyle();
         containerNovaEvolucao.setBorderRadius(18);
@@ -194,6 +199,71 @@ public final class FichaProntuarioDesignUtil {
                 new Color(17, 105, 50),
                 new Color(13, 82, 39)
         );
+
+        // Estilização dos campos Nome e CRP abaixo de Observações
+        if (txtNomeProfissional != null) {
+            txtNomeProfissional.setBackground(Color.WHITE);
+            txtNomeProfissional.setForeground(new Color(30, 41, 59));
+            txtNomeProfissional.putClientProperty("JTextField.placeholderText", "Digite o nome do profissional...");
+            txtNomeProfissional.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(214, 222, 230), 1, true),
+                    new EmptyBorder(4, 10, 4, 10)
+            ));
+        }
+        if (txtCrpProfissional != null) {
+            txtCrpProfissional.setBackground(Color.WHITE);
+            txtCrpProfissional.setForeground(new Color(30, 41, 59));
+            txtCrpProfissional.putClientProperty("JTextField.placeholderText", "Ex.: 06/123456");
+            txtCrpProfissional.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(214, 222, 230), 1, true),
+                    new EmptyBorder(4, 10, 4, 10)
+            ));
+        }
+
+        // Estilização do botão de impressora ao lado da barra de pesquisa (sem funcionalidade atribuída)
+        if (btnImprimirHistoricoNotas != null) {
+            Icon icoPrint = carregarIconeRedimensionado("/imagens/print.png", new Color(51, 65, 85), 16, 16);
+            if (icoPrint != null) {
+                btnImprimirHistoricoNotas.setIcon(icoPrint);
+            }
+            btnImprimirHistoricoNotas.setText("");
+            btnImprimirHistoricoNotas.setBackground(Color.WHITE);
+            btnImprimirHistoricoNotas.setFocusPainted(false);
+            btnImprimirHistoricoNotas.setContentAreaFilled(false);
+            btnImprimirHistoricoNotas.setBorderPainted(false);
+            btnImprimirHistoricoNotas.setOpaque(false);
+            btnImprimirHistoricoNotas.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            btnImprimirHistoricoNotas.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
+                @Override
+                public void paint(Graphics g, JComponent c) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(btnImprimirHistoricoNotas.getModel().isRollover() ? new Color(241, 245, 249) : Color.WHITE);
+                    g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), 10, 10);
+                    g2.setColor(new Color(203, 213, 225));
+                    g2.drawRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, 10, 10);
+                    g2.dispose();
+                    super.paint(g, c);
+                }
+            });
+        }
+    }
+
+    public static JMenuItem criarItemMenuDuplicar() {
+        Icon icoDup = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(51, 65, 85), 13, 13);
+        JMenuItem item = new JMenuItem("Duplicar", icoDup);
+        estilizarItemMenuCard(item, new Color(30, 41, 59));
+        return item;
+    }
+
+    private static void estilizarItemMenuCard(JMenuItem item, Color corTexto) {
+        item.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        item.setForeground(corTexto);
+        item.setBackground(Color.WHITE);
+        item.setOpaque(true);
+        item.setBorder(new EmptyBorder(6, 12, 6, 16));
+        item.setIconTextGap(8);
+        item.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     public static JButton criarBotaoReproduzirAudio() {
@@ -263,7 +333,8 @@ public final class FichaProntuarioDesignUtil {
             JButton btnReproduzirAudio,
             JButton btnVisualizar,
             JButton btnRetificar,
-            JButton btnInativar
+            JButton btnInativar,
+            JMenuItem itemDuplicar
     ) {
         final Color corFundoCard;
         final Color corBordaCard;
@@ -360,14 +431,73 @@ public final class FichaProntuarioDesignUtil {
 
         JLabel lblStatusNotaClinica = criarBadgeStatusNota(textoBadgeStatus, corBadgeStatus);
 
-        // Linha 1 (Cabeçalho): Data + ID + Tipo à esquerda, e somente a tag de status (ATIVA/INATIVADA/RETIFICADA) à direita
+        // Menu dropdown acessado pelo ícone circular de três pontos (•••)
+        final JPopupMenu menuOpcoes = new JPopupMenu();
+        menuOpcoes.setBackground(Color.WHITE);
+        menuOpcoes.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true),
+                new EmptyBorder(4, 0, 4, 0)
+        ));
+
+        if (possuiAudio && btnReproduzirAudio != null) {
+            Icon icoAudioMenu = carregarIconeRedimensionado("/imagens/ferramenta-de-audio-com-alto-falante.png", new Color(13, 82, 65), 13, 13);
+            JMenuItem itemAudio = new JMenuItem("Reproduzir áudio", icoAudioMenu);
+            estilizarItemMenuCard(itemAudio, new Color(13, 82, 65));
+            itemAudio.setEnabled(btnReproduzirAudio.isEnabled());
+            itemAudio.setToolTipText(btnReproduzirAudio.getToolTipText());
+            itemAudio.addActionListener(e -> btnReproduzirAudio.doClick());
+            menuOpcoes.add(itemAudio);
+        }
+
+        Icon icoEyeMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/eye.png", new Color(51, 65, 85), 13, 13);
+        JMenuItem itemVisualizar = new JMenuItem("Visualizar", icoEyeMenu);
+        estilizarItemMenuCard(itemVisualizar, new Color(30, 41, 59));
+        itemVisualizar.addActionListener(e -> btnVisualizar.doClick());
+        menuOpcoes.add(itemVisualizar);
+
+        JMenuItem itemDuplicarMenu = itemDuplicar != null ? itemDuplicar : criarItemMenuDuplicar();
+        menuOpcoes.add(itemDuplicarMenu);
+
+        Icon icoRetMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(37, 99, 235), 13, 13);
+        JMenuItem itemRetificar = new JMenuItem("Retificar", icoRetMenu);
+        estilizarItemMenuCard(itemRetificar, new Color(37, 99, 235));
+        itemRetificar.setEnabled(!notaInativa && btnRetificar.isEnabled());
+        itemRetificar.addActionListener(e -> btnRetificar.doClick());
+        menuOpcoes.add(itemRetificar);
+
+        Icon icoInatMenu = carregarIconeRedimensionado(
+                notaInativa ? "/imagens/ProntuarioPacienteIcons/minus_gray.png" : "/imagens/ProntuarioPacienteIcons/minus_white.png",
+                notaInativa ? new Color(148, 163, 184) : new Color(220, 38, 38),
+                13,
+                13
+        );
+        JMenuItem itemInativar = new JMenuItem("Inativar", icoInatMenu);
+        estilizarItemMenuCard(itemInativar, notaInativa ? new Color(148, 163, 184) : new Color(220, 38, 38));
+        itemInativar.setEnabled(!notaInativa && btnInativar.isEnabled());
+        itemInativar.addActionListener(e -> btnInativar.doClick());
+        menuOpcoes.add(itemInativar);
+
+        final JButton btnMenuTresPontos = criarBotaoTresPontosCard();
+        btnMenuTresPontos.addActionListener(e -> {
+            Dimension menuPref = menuOpcoes.getPreferredSize();
+            menuOpcoes.show(btnMenuTresPontos, btnMenuTresPontos.getWidth() - menuPref.width, btnMenuTresPontos.getHeight() + 4);
+        });
+
+        JPanel painelTopoDireita = new JPanel();
+        painelTopoDireita.setLayout(new BoxLayout(painelTopoDireita, BoxLayout.X_AXIS));
+        painelTopoDireita.setOpaque(false);
+        painelTopoDireita.add(lblStatusNotaClinica);
+        painelTopoDireita.add(Box.createHorizontalStrut(6));
+        painelTopoDireita.add(btnMenuTresPontos);
+
+        // Linha 1 (Cabeçalho): Data + ID + Tipo à esquerda, e Badge + Botão 3 pontos à direita
         JPanel painelCabecalho = new JPanel(new BorderLayout(8, 0));
         painelCabecalho.setOpaque(false);
         painelCabecalho.setBorder(new EmptyBorder(0, 0, 6, 0));
         painelCabecalho.add(painelTopoEsquerda, BorderLayout.WEST);
-        painelCabecalho.add(lblStatusNotaClinica, BorderLayout.EAST);
+        painelCabecalho.add(painelTopoDireita, BorderLayout.EAST);
 
-        // Linha 2: Texto da evolução à esquerda e botões de ação alinhados à direita na mesma linha
+        // Linha 2: Texto da evolução em largura total (opções agora estão no dropdown de 3 pontos)
         JTextArea txtEvolucao = new JTextArea(evolucao.getEvolucaoSessao());
         txtEvolucao.setRows(1);
         txtEvolucao.setLineWrap(true);
@@ -378,27 +508,9 @@ public final class FichaProntuarioDesignUtil {
         txtEvolucao.setForeground(notaInativa ? new Color(100, 116, 139) : new Color(51, 65, 85));
         txtEvolucao.setBorder(new EmptyBorder(4, 0, 2, 0));
 
-        JPanel painelBotoes = new JPanel();
-        painelBotoes.setLayout(new BoxLayout(painelBotoes, BoxLayout.X_AXIS));
-        painelBotoes.setOpaque(false);
-        if (possuiAudio && btnReproduzirAudio != null) {
-            painelBotoes.add(btnReproduzirAudio);
-            painelBotoes.add(Box.createHorizontalStrut(4));
-        }
-        painelBotoes.add(btnVisualizar);
-        painelBotoes.add(Box.createHorizontalStrut(4));
-        painelBotoes.add(btnRetificar);
-        painelBotoes.add(Box.createHorizontalStrut(4));
-        painelBotoes.add(btnInativar);
-
-        JPanel painelBotoesWrapper = new JPanel(new BorderLayout());
-        painelBotoesWrapper.setOpaque(false);
-        painelBotoesWrapper.add(painelBotoes, BorderLayout.SOUTH);
-
         JPanel painelCorpoEBotoes = new JPanel(new BorderLayout(8, 0));
         painelCorpoEBotoes.setOpaque(false);
         painelCorpoEBotoes.add(txtEvolucao, BorderLayout.CENTER);
-        painelCorpoEBotoes.add(painelBotoesWrapper, BorderLayout.EAST);
 
         JPanel painelJustificativa = new JPanel(new BorderLayout(6, 0));
         painelJustificativa.setOpaque(false);
@@ -565,6 +677,28 @@ public final class FichaProntuarioDesignUtil {
 
         card.add(painelConteudo, BorderLayout.CENTER);
         painelContainer.add(card, BorderLayout.CENTER);
+
+        // Expõe referência ao item "Duplicar" no card para facilitar futuras extensões
+        painelContainer.putClientProperty("menuItemDuplicar", itemDuplicarMenu);
+        painelContainer.putClientProperty("menuOpcoesCard", menuOpcoes);
+
+        // Clicar em qualquer área do card (exceto no botão 3 pontos e na faixa de justificativa) abre a visualização da nota
+        java.awt.event.MouseAdapter abrirVisualizacaoListener = new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (javax.swing.SwingUtilities.isLeftMouseButton(e)) {
+                    btnVisualizar.doClick();
+                }
+            }
+        };
+        Component[] areasCliqueVisualizar = new Component[]{
+            card, painelCabecalho, painelTopoEsquerda, lblData, lblTipo, lblStatusNotaClinica,
+            painelConteudo, painelCorpoEBotoes, txtEvolucao
+        };
+        for (Component area : areasCliqueVisualizar) {
+            area.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            area.addMouseListener(abrirVisualizacaoListener);
+        }
 
         return painelContainer;
     }
@@ -1026,7 +1160,11 @@ public final class FichaProntuarioDesignUtil {
             JScrollPane scrollEvolucao,
             JTextArea txtEvolucaoClinica,
             JScrollPane scrollObservacao,
-            JTextArea txtObservacao
+            JTextArea txtObservacao,
+            JLabel lblNomeProfissional,
+            JTextField txtNomeProfissional,
+            JLabel lblCrpProfissional,
+            JTextField txtCrpProfissional
     ) {
         dialog.setTitle("Visualizar Nota");
         dialog.setResizable(false);
@@ -1094,7 +1232,46 @@ public final class FichaProntuarioDesignUtil {
         // Seção 2: Observação
         body.add(criarTituloSecaoVisualizar(criarIconeOlhoVerde(20, 16), lblObservacao, "Observação:"));
         body.add(Box.createVerticalStrut(8));
-        body.add(criarBoxTextoComIconeDocumento(scrollObservacao, txtObservacao, 84));
+        body.add(criarBoxTextoComIconeDocumento(scrollObservacao, txtObservacao, 80));
+        body.add(Box.createVerticalStrut(14));
+
+        // Seção 3: Nome e CRP do profissional
+        JPanel rowProfCrp = new JPanel(new BorderLayout(12, 0));
+        rowProfCrp.setOpaque(false);
+        rowProfCrp.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rowProfCrp.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+
+        JPanel colNome = new JPanel(new BorderLayout(8, 0));
+        colNome.setOpaque(false);
+        JPanel leftNome = new JPanel();
+        leftNome.setLayout(new BoxLayout(leftNome, BoxLayout.X_AXIS));
+        leftNome.setOpaque(false);
+        leftNome.add(criarCirculoIconeVerde(criarIconeUsuarioVerde(16, 16), 34));
+        leftNome.add(Box.createHorizontalStrut(8));
+        lblNomeProfissional.setText("Nome:");
+        lblNomeProfissional.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblNomeProfissional.setForeground(new Color(15, 23, 42));
+        leftNome.add(lblNomeProfissional);
+        estilizarTextFieldSomenteLeitura(txtNomeProfissional);
+        Container boxNome = criarBoxCampoLeitura(txtNomeProfissional, null);
+        boxNome.setPreferredSize(new Dimension(210, 34));
+        colNome.add(leftNome, BorderLayout.WEST);
+        colNome.add(boxNome, BorderLayout.CENTER);
+
+        JPanel colCrp = new JPanel(new BorderLayout(8, 0));
+        colCrp.setOpaque(false);
+        lblCrpProfissional.setText("CRP:");
+        lblCrpProfissional.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblCrpProfissional.setForeground(new Color(15, 23, 42));
+        estilizarTextFieldSomenteLeitura(txtCrpProfissional);
+        Container boxCrp = criarBoxCampoLeitura(txtCrpProfissional, null);
+        boxCrp.setPreferredSize(new Dimension(135, 34));
+        colCrp.add(lblCrpProfissional, BorderLayout.WEST);
+        colCrp.add(boxCrp, BorderLayout.CENTER);
+
+        rowProfCrp.add(colNome, BorderLayout.CENTER);
+        rowProfCrp.add(colCrp, BorderLayout.EAST);
+        body.add(rowProfCrp);
 
         root.add(body, BorderLayout.CENTER);
 
@@ -1129,8 +1306,8 @@ public final class FichaProntuarioDesignUtil {
         root.add(footer, BorderLayout.SOUTH);
 
         dialog.setContentPane(root);
-        dialog.setMinimumSize(new Dimension(595, 590));
-        dialog.setPreferredSize(new Dimension(595, 590));
+        dialog.setMinimumSize(new Dimension(595, 650));
+        dialog.setPreferredSize(new Dimension(595, 650));
         dialog.pack();
     }
 
@@ -1686,5 +1863,54 @@ public final class FichaProntuarioDesignUtil {
         dialog.pack();
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
+    }
+
+    private static JButton criarBotaoTresPontosCard() {
+        JButton btn = new JButton() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth();
+                int h = getHeight();
+                int d = Math.min(w, h) - 2;
+                int x = (w - d) / 2;
+                int y = (h - d) / 2;
+                g2.setColor(getModel().isRollover() ? new Color(241, 245, 249) : Color.WHITE);
+                g2.fillOval(x, y, d, d);
+                g2.setColor(new Color(30, 41, 59));
+                g2.setStroke(new BasicStroke(1.35f));
+                g2.drawOval(x, y, d, d);
+                int cy = h / 2 - 2;
+                int cx = w / 2;
+                g2.setStroke(new BasicStroke(1.2f));
+                g2.drawOval(cx - 8, cy, 4, 4);
+                g2.drawOval(cx - 2, cy, 4, 4);
+                g2.drawOval(cx + 4, cy, 4, 4);
+                g2.dispose();
+            }
+        };
+        btn.setPreferredSize(new Dimension(26, 26));
+        btn.setMinimumSize(new Dimension(26, 26));
+        btn.setMaximumSize(new Dimension(26, 26));
+        btn.setOpaque(false);
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setToolTipText("Mais opções");
+        return btn;
+    }
+
+    private static Icon criarIconeUsuarioVerde(int w, int h) {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(new Color(13, 115, 55));
+        g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawOval(w / 2 - 3, 2, 6, 6);
+        g2.drawArc(2, h / 2 + 1, w - 4, h / 2, 0, 180);
+        g2.dispose();
+        return new ImageIcon(img);
     }
 }
