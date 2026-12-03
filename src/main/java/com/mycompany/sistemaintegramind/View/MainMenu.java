@@ -714,17 +714,14 @@ public class MainMenu extends javax.swing.JFrame {
             LicencaService service = new LicencaService();
 
             //2026-11-28 Juliano: Retorna o objeto da licenca que eu quero para poder confirmar se a licenca é valida ou nao 
-            Licenca licenca = repository.buscarLicenca();
-
-            // Calcula os dias restantes
-            /*long diasrestantes = service.calcularDiasRestantes(licenca); */
-            long diasrestantes = 10;
-            System.out.println("DIAS RESTANTES: " + diasrestantes);
-
-            // Verifica a validade da licença
+            Licenca licenca = repository.buscarLicenca();           
+            long diasrestantes = service.calcularDiasRestantes(licenca);
+           
+            
+            //2026-12-03 Juliano: Verifica a validade da licença
             if (service.verificarLicenca(licenca)) {
 
-                // Abre o sistema normalmente
+    
                 JFrame frame = new JFrame("IntegraMIND");
 
                 frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -748,7 +745,7 @@ public class MainMenu extends javax.swing.JFrame {
 
                 } else {
 
-                    // Sem licença ou licença inválida
+                    //2026-12-03 Juliano: Sem licença ou licença inválida
                     ValidarTokenView telaAtivacao = new ValidarTokenView();
 
                     telaAtivacao.setLocationRelativeTo(null);
