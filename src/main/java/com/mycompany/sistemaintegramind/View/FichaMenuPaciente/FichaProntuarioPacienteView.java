@@ -141,6 +141,13 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         // TODO: Implementar funcionalidade de duplicar nota clínica utilizando itemDuplicar e evolucao
     }
 
+    /**
+     * Ponto de extensão para implementar futuramente a funcionalidade de imprimir a nota clínica.
+     */
+    protected void configurarAcaoImprimirNota(JMenuItem itemImprimirNota, EvolucaoClinica evolucao) {
+        // TODO: Implementar funcionalidade de imprimir nota clínica utilizando itemImprimirNota e evolucao
+    }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -790,6 +797,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         JButton btnInativar = FichaProntuarioDesignUtil.criarBotaoInativar(notaInativa);
         JMenuItem itemDuplicar = FichaProntuarioDesignUtil.criarItemMenuDuplicar();
         configurarAcaoDuplicarNota(itemDuplicar, evolucao);
+        JMenuItem itemImprimirNota = FichaProntuarioDesignUtil.criarItemMenuImprimirNota();
+        configurarAcaoImprimirNota(itemImprimirNota, evolucao);
 
         //2026-11-07 Juliano: Verifica se a evolução possui áudio
         AudioEvolucaoClinicaJPA audioJPA = new AudioEvolucaoClinicaJPA();
@@ -962,7 +971,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 btnVisualizar,
                 btnRetificar,
                 btnInativar,
-                itemDuplicar
+                itemDuplicar,
+                itemImprimirNota
         );
     }
 

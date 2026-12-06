@@ -10,12 +10,9 @@ import com.mycompany.sistemaintegramind.View.Financeiro.FinanceiroView;
 import com.mycompany.sistemaintegramind.View.Login.LoginView;
 import com.mycompany.sistemaintegramind.View.Pacientes.PacienteView;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.Licenca;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaRepository;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaService;
 import com.mycompany.sistemaintegramind.View.Agenda.AgendaView;
-import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
 import com.mycompany.sistemaintegramind.View.Painel.PainelView;
+import com.mycompany.sistemaintegramind.View.Configuracoes.ConfiguracoesView;
 import com.mycompany.sistemaintegramind.View.Recursos.RecursoView;
 import com.mycompany.sistemaintegramind.util.Utilitarios.AlternarEntreJanelasMenu;
 import com.mycompany.sistemaintegramind.util.Utilitarios.ImagemUtil;
@@ -42,95 +39,99 @@ import javax.swing.SwingWorker;
  *
  * @author Juliano
  */
-public class MainMenu extends javax.swing.JFrame {
+  
 
-    private JButton botaoSelecionado;
-    private FinanceiroView financeiro;
-    private CardLayout cardlayout; //2025-11-08 Juliano: Criação do atributo global da classe para poder ser chamado nos métodos de eventos do java
-    private AgendaView agenda;
-    Usuarios usuarioLogado;
+    public class MainMenu extends javax.swing.JFrame {
 
-    public MainMenu() {
-        this(null);
-    }
+        private JButton botaoSelecionado;
+        private FinanceiroView financeiro;
+        private CardLayout cardlayout; //2025-11-08 Juliano: Criação do atributo global da classe para poder ser chamado nos métodos de eventos do java
+        private AgendaView agenda;
+        Usuarios usuarioLogado;
 
-    public MainMenu(Usuarios usuarioLogado) {
-        initComponents();
-        //2026-01-13 Guilherme: Define o padrão brasileiro para toda a aplicação
-        Locale.setDefault(new Locale("pt", "BR"));
+        public MainMenu() {
+            this(null);
+        }
 
-        // Carrega a imagem do seu diretório ou resource
-        ImageIcon icone = new ImageIcon(getClass().getResource("/imagens/folhas.png"));
+        public MainMenu(Usuarios usuarioLogado) {
+            initComponents();
+            //2026-01-13 Guilherme: Define o padrão brasileiro para toda a aplicação
+            Locale.setDefault(new Locale("pt", "BR"));
 
-        // Define a imagem no seu painel customizado (substitua pelo nome da variável gerada pelo NetBeans)
-        painelImagemGradiente1.setImagem((ImageIcon) ImagemUtil.recolorir(icone, new Color(5, 150, 69)));
-        //2025-12-22 Guilherme: Define o tamanho padrão da janela principal do sistema
-        this.setSize(1280, 720);
+            // Carrega a imagem do seu diretório ou resource
+            ImageIcon icone = new ImageIcon(getClass().getResource("/imagens/folhas.png"));
 
-        //2025-12-22 Guilherme: Centraliza a janela principal na tela
-        this.setLocationRelativeTo(null);
+            // Define a imagem no seu painel customizado (substitua pelo nome da variável gerada pelo NetBeans)
+            painelImagemGradiente1.setImagem((ImageIcon) ImagemUtil.recolorir(icone, new Color(5, 150, 69)));
+            //2025-12-22 Guilherme: Define o tamanho padrão da janela principal do sistema
+            this.setSize(1280, 720);
 
-        //2025-12-29 Guilherme: Abre a tela cheia na inicialização do sistema
-        this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+            //2025-12-22 Guilherme: Centraliza a janela principal na tela
+            this.setLocationRelativeTo(null);
 
-        //2025-12-22 Guilherme: Define o título exibido na barra superior da aplicação
-        this.setTitle("IntegraMind");
+            //2025-12-29 Guilherme: Abre a tela cheia na inicialização do sistema
+            this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
 
-        //2025-11-08 Juliano: Define um tamahho fixo para o Menu, para o mesmo não quebrar os botões das páginas
-        menu1.setMaximumSize(new Dimension(225, Integer.MAX_VALUE));
-        menu1.setMinimumSize(new Dimension(225, 0));
-        menu1.setPreferredSize(new Dimension(225, getHeight()));
-
-        //2025-11-08 Juliano: Cria um layout para poder adicionar várias paginas juntas como se fosse um baralho
-        cardlayout = new CardLayout();
-        MenuPrincipal.setLayout(cardlayout);
-        MenuPrincipal.add(new PainelView(usuarioLogado), "Painel");
-        MenuPrincipal.add(new PacienteView(), "Pacientes");
-        MenuPrincipal.add(new DashboardView(), "Dashboard");
-        MenuPrincipal.add(new AgendaView(), "Agenda");
-        financeiro = new FinanceiroView();
-        MenuPrincipal.add(new FinanceiroView(), "Financeiro");
-        MenuPrincipal.add(new RecursoView(), "Recursos");
-
-        //2025-11-08 Juliano: Mostra a tela inicial de vendas antes de Clicar
-        cardlayout.show(MenuPrincipal, "Painel");
-
-        //2025-12-22 Guilherme: Faz os botões do menu lateral ficarem transparentes
-        configurarHover(tblPainel);
-        configurarHover(tblPacientes);
-        // configurarHover(tblDashboard);
-        configurarHover(tblFinanceiro);
-        configurarHover(tblAgenda);
-        configurarHover(tblRecursos);
-        btnBackup.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-
-        //2025-12-22 Guilherme: Define o botão de vendas como selecionado inicialmente
-        AlternarEntreJanelasMenu.selecionarBotao(tblPainel, botaoSelecionado);
-        if (usuarioLogado != null) {
-            setUsuarioLogado(usuarioLogado);
-        } else {
+            //2025-12-22 Guilherme: Define o título exibido na barra superior da aplicação
             this.setTitle("IntegraMind");
+
+            //2025-11-08 Juliano: Define um tamahho fixo para o Menu, para o mesmo não quebrar os botões das páginas
+            menu1.setMaximumSize(new Dimension(225, Integer.MAX_VALUE));
+            menu1.setMinimumSize(new Dimension(225, 0));
+            menu1.setPreferredSize(new Dimension(225, getHeight()));
+
+            //2025-11-08 Juliano: Cria um layout para poder adicionar várias paginas juntas como se fosse um baralho
+            cardlayout = new CardLayout();
+            MenuPrincipal.setLayout(cardlayout);
+            MenuPrincipal.add(new PainelView(usuarioLogado), "Painel");
+            MenuPrincipal.add(new PacienteView(), "Pacientes");
+            MenuPrincipal.add(new DashboardView(), "Dashboard");
+            MenuPrincipal.add(new AgendaView(), "Agenda");
+            financeiro = new FinanceiroView();
+            MenuPrincipal.add(new FinanceiroView(), "Financeiro");
+            MenuPrincipal.add(new RecursoView(), "Recursos");
+            MenuPrincipal.add(new ConfiguracoesView(), "Configuracoes");
+
+            //2025-11-08 Juliano: Mostra a tela inicial de vendas antes de Clicar
+            cardlayout.show(MenuPrincipal, "Painel");
+
+            //2025-12-22 Guilherme: Faz os botões do menu lateral ficarem transparentes
+            configurarHover(tblPainel);
+            configurarHover(tblPacientes);
+            // configurarHover(tblDashboard);
+            configurarHover(tblFinanceiro);
+            configurarHover(tblAgenda);
+            configurarHover(tblRecursos);
+            configurarHover(tblConfiguracoes);
+            btnBackup.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+
+            // Define o botão Painel como selecionado inicialmente na barra lateral principal
+            selecionarAbaMenu(tblPainel);
+            if (usuarioLogado != null) {
+                setUsuarioLogado(usuarioLogado);
+            } else {
+                this.setTitle("IntegraMind");
+            }
+            //
         }
-        //
-    }
 
-    public void setUsuarioLogado(Usuarios usuarioLogado) {
-        if (usuarioLogado != null) {
-            this.setTitle("IntegraMind - Usuário: " + usuarioLogado.getUsuario());
+        public void setUsuarioLogado(Usuarios usuarioLogado) {
+            if (usuarioLogado != null) {
+                this.setTitle("IntegraMind - Usuário: " + usuarioLogado.getUsuario());
+            }
         }
-    }
 
-    public void AtualizarMovimentacaoFinanceira() {
-        System.out.println("ENTROU NO ATUALIZAR FINANCEIRO");
+        public void AtualizarMovimentacaoFinanceira() {
+            System.out.println("ENTROU NO ATUALIZAR FINANCEIRO");
 
-        if (financeiro != null) {
-            System.out.println("Atualizar Movimentação!!! ");
-        } else {
-            System.out.println("FINANCEIRO ESTÁ NULL");
+            if (financeiro != null) {
+                System.out.println("Atualizar Movimentação!!! ");
+            } else {
+                System.out.println("FINANCEIRO ESTÁ NULL");
+            }
         }
-    }
 
-    @SuppressWarnings("unchecked")
+        @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
         java.awt.GridBagConstraints gridBagConstraints;
@@ -145,6 +146,7 @@ public class MainMenu extends javax.swing.JFrame {
         tblAgenda = new javax.swing.JButton();
         tblRecursos = new javax.swing.JButton();
         tblPacientes = new javax.swing.JButton();
+        tblConfiguracoes = new javax.swing.JButton();
         btnBackup = new javax.swing.JButton();
         painelImagemGradiente1 = new com.mycompany.sistemaintegramind.View.Componentes.PainelImagemGradiente();
         MenuPrincipal = new javax.swing.JPanel();
@@ -254,6 +256,20 @@ public class MainMenu extends javax.swing.JFrame {
             }
         });
 
+        tblConfiguracoes.setBackground(new java.awt.Color(58, 58, 191));
+        tblConfiguracoes.setFont(new java.awt.Font("Dialog", 1, 12)); // NOI18N
+        tblConfiguracoes.setForeground(new java.awt.Color(255, 255, 255));
+        tblConfiguracoes.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagens/MenuIcones/Configuracao_Icon_48x48.png"))); // NOI18N
+        tblConfiguracoes.setText("CONFIGURAÇÕES");
+        tblConfiguracoes.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        tblConfiguracoes.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        tblConfiguracoes.setIconTextGap(10);
+        tblConfiguracoes.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                tblConfiguracoesActionPerformed(evt);
+            }
+        });
+
         btnBackup.setBackground(new java.awt.Color(242, 242, 242));
         btnBackup.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnBackup.setForeground(new java.awt.Color(255, 255, 255));
@@ -294,6 +310,7 @@ public class MainMenu extends javax.swing.JFrame {
                     .addComponent(tblFinanceiro, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(tblPainel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(tblPacientes, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(tblConfiguracoes, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(menu1Layout.createSequentialGroup()
                         .addComponent(btnBackup, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(0, 0, Short.MAX_VALUE))))
@@ -316,7 +333,9 @@ public class MainMenu extends javax.swing.JFrame {
                 .addComponent(tblFinanceiro, javax.swing.GroupLayout.PREFERRED_SIZE, 59, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(tblRecursos, javax.swing.GroupLayout.PREFERRED_SIZE, 59, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 158, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(tblConfiguracoes, javax.swing.GroupLayout.PREFERRED_SIZE, 59, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 93, Short.MAX_VALUE)
                 .addComponent(painelImagemGradiente1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnBackup)
@@ -410,19 +429,23 @@ public class MainMenu extends javax.swing.JFrame {
                         java.awt.RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                //2025-12-22 Guilherme: Verifica se o botão atual está selecionado
+                // Verifica se o botão atual está selecionado na barra lateral principal
                 boolean selecionado = (botao == botaoSelecionado);
 
-                //2025-12-22 Guilherme: Aplica o fundo se estiver selecionado, em hover ou pressionado
-                if (selecionado || botao.getModel().isRollover() || botao.getModel().isPressed()) {
-                    if (botao.getModel().isPressed()) {
-                        g2.setColor(corFundoClick);
-                    } else {
-                        g2.setColor(corFundoHover);
-                    }
-
-                    //2025-12-22 Guilherme: Desenha um retângulo arredondado como fundo do botão
-                    g2.fillRoundRect(2, 2, c.getWidth() - 4, c.getHeight() - 4, 15, 15);
+                if (selecionado) {
+                    // Destaque visual da aba ativa: fundo esmeralda claro + borda suave + barra indicadora lateral
+                    g2.setColor(new Color(22, 138, 76, 215));
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
+                    g2.setColor(new Color(134, 239, 172, 140));
+                    g2.drawRoundRect(2, 3, c.getWidth() - 11, c.getHeight() - 7, 14, 14);
+                    g2.setColor(new Color(134, 239, 172));
+                    g2.fillRoundRect(2, 10, 4, c.getHeight() - 20, 4, 4);
+                } else if (botao.getModel().isPressed()) {
+                    g2.setColor(corFundoClick);
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
+                } else if (botao.getModel().isRollover()) {
+                    g2.setColor(corFundoHover);
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
                 }
 
                 //2025-12-22 Guilherme: Altera a fonte para negrito se estiver selecionado
@@ -455,12 +478,27 @@ public class MainMenu extends javax.swing.JFrame {
     }
 
 
+    private void selecionarAbaMenu(JButton botaoAtivo) {
+        this.botaoSelecionado = botaoAtivo;
+        JButton[] botoesMenu = {tblPainel, tblPacientes, tblAgenda, tblFinanceiro, tblRecursos, tblConfiguracoes};
+        for (JButton btn : botoesMenu) {
+            if (btn != null) {
+                btn.repaint();
+            }
+        }
+    }
+
+    private void tblConfiguracoesActionPerformed(java.awt.event.ActionEvent evt) {
+        cardlayout.show(MenuPrincipal, "Configuracoes");
+        selecionarAbaMenu(tblConfiguracoes);
+    }
+
     private void txtNomeProdutoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeProdutoActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtNomeProdutoActionPerformed
 
     private void tblRecursosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblRecursosActionPerformed
-        /*
+       /*
         cardlayout.show(MenuPrincipal, "Recursos");
         AlternarEntreJanelasMenu.selecionarBotao(tblRecursos, botaoSelecionado);
          */
@@ -490,30 +528,30 @@ public class MainMenu extends javax.swing.JFrame {
 
             e.printStackTrace();
         }
-
-
+   
+    
     }//GEN-LAST:event_tblRecursosActionPerformed
 
     private void tblAgendaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblAgendaActionPerformed
         cardlayout.show(MenuPrincipal, "Agenda");
 
-        AlternarEntreJanelasMenu.selecionarBotao(tblAgenda, botaoSelecionado);
+        selecionarAbaMenu(tblAgenda);
 
     }//GEN-LAST:event_tblAgendaActionPerformed
 
     private void tblFinanceiroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblFinanceiroActionPerformed
         cardlayout.show(MenuPrincipal, "Financeiro");
-        AlternarEntreJanelasMenu.selecionarBotao(tblFinanceiro, botaoSelecionado);
+        selecionarAbaMenu(tblFinanceiro);
     }//GEN-LAST:event_tblFinanceiroActionPerformed
 
     private void tblPainelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblPainelActionPerformed
         cardlayout.show(MenuPrincipal, "Painel");
-        AlternarEntreJanelasMenu.selecionarBotao(tblPainel, botaoSelecionado);
+        selecionarAbaMenu(tblPainel);
     }//GEN-LAST:event_tblPainelActionPerformed
 
     private void tblPacientesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblPacientesActionPerformed
         cardlayout.show(MenuPrincipal, "Pacientes");
-        AlternarEntreJanelasMenu.selecionarBotao(tblPacientes, botaoSelecionado);
+        selecionarAbaMenu(tblPacientes);
     }//GEN-LAST:event_tblPacientesActionPerformed
 
     private void btnBackupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackupActionPerformed
@@ -699,39 +737,19 @@ public class MainMenu extends javax.swing.JFrame {
             }
         });
 
-        //2026-11-25 Juliano: Iniciando primeiro a tela de validação do token antes de ir para a tela de login
         javax.swing.SwingUtilities.invokeLater(() -> {
 
-            LicencaRepository repository = new LicencaRepository();
-            LicencaService service = new LicencaService();
+            JFrame frame = new JFrame("IntegraERP");
 
-            // Busca a licença no MariaDB
-            Licenca licenca = repository.buscarLicenca();
+            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            frame.setContentPane(new LoginView());
 
-            if (service.verificarLicenca(licenca)) {
-
-                // LICENÇA VÁLIDA: abre o sistema
-                JFrame frame = new JFrame("IntegraMIND");
-
-                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                frame.setContentPane(new LoginView());
-                frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-                frame.setLocationRelativeTo(null);
-                frame.setVisible(true);
-
-            } else {
-
-                // SEM LICENÇA OU LICENÇA INVÁLIDA:
-                // Abre a tela de ativação como uma janela independente.
-                ValidarTokenView telaAtivacao = new ValidarTokenView();
-
-                telaAtivacao.setLocationRelativeTo(null);
-                telaAtivacao.setVisible(true);
-
-            }
+            frame.setSize(850, 600);
+            frame.setLocationRelativeTo(null);
+            frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
+            frame.setVisible(true);
 
         });
-
     }
 
 
@@ -744,6 +762,7 @@ public class MainMenu extends javax.swing.JFrame {
     private com.mycompany.sistemaintegramind.View.Componentes.Menu menu1;
     private com.mycompany.sistemaintegramind.View.Componentes.PainelImagemGradiente painelImagemGradiente1;
     private javax.swing.JButton tblAgenda;
+    private javax.swing.JButton tblConfiguracoes;
     private javax.swing.JButton tblFinanceiro;
     private javax.swing.JButton tblPacientes;
     private javax.swing.JButton tblPainel;

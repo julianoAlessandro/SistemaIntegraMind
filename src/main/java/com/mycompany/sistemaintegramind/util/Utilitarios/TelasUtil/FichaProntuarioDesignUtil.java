@@ -250,19 +250,26 @@ public final class FichaProntuarioDesignUtil {
     }
 
     public static JMenuItem criarItemMenuDuplicar() {
-        Icon icoDup = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(51, 65, 85), 13, 13);
+        Icon icoDup = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(51, 65, 85), 16, 16);
         JMenuItem item = new JMenuItem("Duplicar", icoDup);
         estilizarItemMenuCard(item, new Color(30, 41, 59));
         return item;
     }
 
+    public static JMenuItem criarItemMenuImprimirNota() {
+        Icon icoPrint = carregarIconeRedimensionado("/imagens/print.png", new Color(51, 65, 85), 16, 16);
+        JMenuItem item = new JMenuItem("Imprimir nota", icoPrint);
+        estilizarItemMenuCard(item, new Color(30, 41, 59));
+        return item;
+    }
+
     private static void estilizarItemMenuCard(JMenuItem item, Color corTexto) {
-        item.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        item.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         item.setForeground(corTexto);
         item.setBackground(Color.WHITE);
         item.setOpaque(true);
-        item.setBorder(new EmptyBorder(6, 12, 6, 16));
-        item.setIconTextGap(8);
+        item.setBorder(new EmptyBorder(9, 16, 9, 28));
+        item.setIconTextGap(10);
         item.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
@@ -334,7 +341,8 @@ public final class FichaProntuarioDesignUtil {
             JButton btnVisualizar,
             JButton btnRetificar,
             JButton btnInativar,
-            JMenuItem itemDuplicar
+            JMenuItem itemDuplicar,
+            JMenuItem itemImprimirNota
     ) {
         final Color corFundoCard;
         final Color corBordaCard;
@@ -431,16 +439,16 @@ public final class FichaProntuarioDesignUtil {
 
         JLabel lblStatusNotaClinica = criarBadgeStatusNota(textoBadgeStatus, corBadgeStatus);
 
-        // Menu dropdown acessado pelo ícone circular de três pontos (•••)
+        // Menu dropdown ampliado acessado pelo ícone circular de três pontos (•••)
         final JPopupMenu menuOpcoes = new JPopupMenu();
         menuOpcoes.setBackground(Color.WHITE);
         menuOpcoes.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true),
-                new EmptyBorder(4, 0, 4, 0)
+                new EmptyBorder(6, 0, 6, 0)
         ));
 
         if (possuiAudio && btnReproduzirAudio != null) {
-            Icon icoAudioMenu = carregarIconeRedimensionado("/imagens/ferramenta-de-audio-com-alto-falante.png", new Color(13, 82, 65), 13, 13);
+            Icon icoAudioMenu = carregarIconeRedimensionado("/imagens/ferramenta-de-audio-com-alto-falante.png", new Color(13, 82, 65), 16, 16);
             JMenuItem itemAudio = new JMenuItem("Reproduzir áudio", icoAudioMenu);
             estilizarItemMenuCard(itemAudio, new Color(13, 82, 65));
             itemAudio.setEnabled(btnReproduzirAudio.isEnabled());
@@ -449,7 +457,7 @@ public final class FichaProntuarioDesignUtil {
             menuOpcoes.add(itemAudio);
         }
 
-        Icon icoEyeMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/eye.png", new Color(51, 65, 85), 13, 13);
+        Icon icoEyeMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/eye.png", new Color(51, 65, 85), 16, 16);
         JMenuItem itemVisualizar = new JMenuItem("Visualizar", icoEyeMenu);
         estilizarItemMenuCard(itemVisualizar, new Color(30, 41, 59));
         itemVisualizar.addActionListener(e -> btnVisualizar.doClick());
@@ -458,7 +466,10 @@ public final class FichaProntuarioDesignUtil {
         JMenuItem itemDuplicarMenu = itemDuplicar != null ? itemDuplicar : criarItemMenuDuplicar();
         menuOpcoes.add(itemDuplicarMenu);
 
-        Icon icoRetMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(37, 99, 235), 13, 13);
+        JMenuItem itemImprimirMenu = itemImprimirNota != null ? itemImprimirNota : criarItemMenuImprimirNota();
+        menuOpcoes.add(itemImprimirMenu);
+
+        Icon icoRetMenu = carregarIconeRedimensionado("/imagens/ProntuarioPacienteIcons/copy.png", new Color(37, 99, 235), 16, 16);
         JMenuItem itemRetificar = new JMenuItem("Retificar", icoRetMenu);
         estilizarItemMenuCard(itemRetificar, new Color(37, 99, 235));
         itemRetificar.setEnabled(!notaInativa && btnRetificar.isEnabled());
@@ -468,8 +479,8 @@ public final class FichaProntuarioDesignUtil {
         Icon icoInatMenu = carregarIconeRedimensionado(
                 notaInativa ? "/imagens/ProntuarioPacienteIcons/minus_gray.png" : "/imagens/ProntuarioPacienteIcons/minus_white.png",
                 notaInativa ? new Color(148, 163, 184) : new Color(220, 38, 38),
-                13,
-                13
+                16,
+                16
         );
         JMenuItem itemInativar = new JMenuItem("Inativar", icoInatMenu);
         estilizarItemMenuCard(itemInativar, notaInativa ? new Color(148, 163, 184) : new Color(220, 38, 38));
@@ -680,6 +691,7 @@ public final class FichaProntuarioDesignUtil {
 
         // Expõe referência ao item "Duplicar" no card para facilitar futuras extensões
         painelContainer.putClientProperty("menuItemDuplicar", itemDuplicarMenu);
+        painelContainer.putClientProperty("menuItemImprimirNota", itemImprimirMenu);
         painelContainer.putClientProperty("menuOpcoesCard", menuOpcoes);
 
         // Clicar em qualquer área do card (exceto no botão 3 pontos e na faixa de justificativa) abre a visualização da nota
