@@ -748,6 +748,9 @@ import javax.swing.SwingWorker;
             }
         });
 
+        // Garante a criação do usuário padrão (admin/admin) apenas se não houver nenhum usuário no banco
+        new com.mycompany.sistemaintegramind.Model.Service.UsuarioAdminService().garantirUsuarioPadrao();
+
         javax.swing.SwingUtilities.invokeLater(() -> {
 
             JFrame frame = new JFrame("IntegraERP");

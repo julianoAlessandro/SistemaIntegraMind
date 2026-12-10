@@ -10,7 +10,12 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import javax.imageio.ImageIO;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -73,6 +78,9 @@ public class SeletorPacienteHeader extends JPanel {
     private final JScrollPane scrollLista;
     private final JLabel lblEstadoVazio;
 
+    //2026-12-08 Guilherme: Referência da imagem do paciente e painel do avatar para exibição circular no header
+    private BufferedImage imagemPaciente;
+    private final JPanel pnlAvatar;
     private final JLabel lblNomePaciente;
     private final JPanel pnlSeta;
 
@@ -94,24 +102,42 @@ public class SeletorPacienteHeader extends JPanel {
         setCursor(new Cursor(Cursor.HAND_CURSOR));
         setToolTipText("Clique para selecionar outro paciente");
 
-        // Avatar circular verde-claro à esquerda
-        JPanel pnlAvatar = new JPanel() {
+        //2026-12-08 Guilherme: Avatar circular à esquerda (exibe a foto do paciente se houver, ou ícone padrão)
+        pnlAvatar = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 int d = Math.min(getWidth(), getHeight());
                 int x = (getWidth() - d) / 2;
                 int y = (getHeight() - d) / 2;
-                g2.setColor(COR_CIRCULO_AVATAR);
-                g2.fillOval(x, y, d, d);
-                g2.setColor(COR_VERDE_ESCURO);
-                g2.setStroke(new BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                int cx = getWidth() / 2;
-                int cy = getHeight() / 2;
-                g2.drawOval(cx - 5, cy - 9, 10, 10);
-                g2.drawArc(cx - 10, cy + 2, 20, 12, 0, 180);
+                if (imagemPaciente != null) {
+                    java.awt.Shape clipAnterior = g2.getClip();
+                    g2.setClip(new Ellipse2D.Double(x, y, d, d));
+                    int imgW = imagemPaciente.getWidth();
+                    int imgH = imagemPaciente.getHeight();
+                    double escala = Math.max((double) d / imgW, (double) d / imgH);
+                    int drawW = (int) Math.round(imgW * escala);
+                    int drawH = (int) Math.round(imgH * escala);
+                    int drawX = x + (d - drawW) / 2;
+                    int drawY = y + (d - drawH) / 2;
+                    g2.drawImage(imagemPaciente, drawX, drawY, drawW, drawH, null);
+                    g2.setClip(clipAnterior);
+                    g2.setColor(COR_BORDA_HOVER);
+                    g2.setStroke(new BasicStroke(1.5f));
+                    g2.drawOval(x + 1, y + 1, d - 2, d - 2);
+                } else {
+                    g2.setColor(COR_CIRCULO_AVATAR);
+                    g2.fillOval(x, y, d, d);
+                    g2.setColor(COR_VERDE_ESCURO);
+                    g2.setStroke(new BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    int cx = getWidth() / 2;
+                    int cy = getHeight() / 2;
+                    g2.drawOval(cx - 5, cy - 9, 10, 10);
+                    g2.drawArc(cx - 10, cy + 2, 20, 12, 0, 180);
+                }
                 g2.dispose();
             }
         };
@@ -353,6 +379,63 @@ public class SeletorPacienteHeader extends JPanel {
         } else {
             lblNomePaciente.setText("Selecionar paciente");
         }
+        //2026-12-08 Guilherme: Atualiza automaticamente o avatar do header caso o paciente tenha fotoPerfil salva
+        if (paciente != null && paciente.getFotoPerfil() != null && paciente.getFotoPerfil().length > 0) {
+            setImagemPaciente(paciente.getFotoPerfil());
+        } else {
+            limparImagemPaciente();
+        }
+    }
+
+    //2026-12-08 Guilherme: Define a foto do paciente no avatar circular a partir de um array de bytes (ex: banco de dados)
+    public void setImagemPaciente(byte[] bytesImagem) {
+        if (bytesImagem == null || bytesImagem.length == 0) {
+            limparImagemPaciente();
+            return;
+        }
+        try {
+            BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytesImagem));
+            this.imagemPaciente = img;
+            pnlAvatar.repaint();
+        } catch (Exception e) {
+            System.err.println("Aviso ao carregar imagem do paciente no header: " + e.getMessage());
+            limparImagemPaciente();
+        }
+    }
+
+    //2026-12-08 Guilherme: Define a foto do paciente no avatar circular a partir de um objeto Image
+    public void setImagemPaciente(Image imagem) {
+        if (imagem == null) {
+            limparImagemPaciente();
+            return;
+        }
+        if (imagem instanceof BufferedImage) {
+            this.imagemPaciente = (BufferedImage) imagem;
+        } else {
+            int w = imagem.getWidth(null);
+            int h = imagem.getHeight(null);
+            if (w > 0 && h > 0) {
+                BufferedImage buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g2 = buf.createGraphics();
+                g2.drawImage(imagem, 0, 0, null);
+                g2.dispose();
+                this.imagemPaciente = buf;
+            } else {
+                this.imagemPaciente = null;
+            }
+        }
+        pnlAvatar.repaint();
+    }
+
+    //2026-12-08 Guilherme: Remove a foto atual do avatar voltando para o ícone padrão
+    public void limparImagemPaciente() {
+        this.imagemPaciente = null;
+        pnlAvatar.repaint();
+    }
+
+    //2026-12-08 Guilherme: Retorna a imagem atualmente exibida no avatar (ou null se estiver no ícone padrão)
+    public BufferedImage getImagemPaciente() {
+        return imagemPaciente;
     }
 
     /**

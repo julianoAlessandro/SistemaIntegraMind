@@ -178,6 +178,12 @@ import java.net.URL;
                 }
             });
 
+            //2026-12-08 Guilherme: Gancho centralizado para configurar a seleção da foto de perfil do paciente
+            configurarSelecaoFoto(fotoPerfilPacientePicker);
+        }
+
+        //2026-12-08 Guilherme: Ponto de extensão para implementar a seleção e o carregamento da imagem de perfil no cadastro
+        protected void configurarSelecaoFoto(com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker picker) {
         }
 
         @SuppressWarnings("unchecked")

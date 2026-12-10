@@ -10,9 +10,10 @@ public interface UsuarioDAO {
 
     public void cadastrarUsuario(Usuarios usuario);
     public List<Usuarios> listarUsuarios();
-    
-    public Usuarios login(String usuario, String senha); 
-    
+    public long contarUsuarios();
+
+    public Usuarios login(String usuario, String senha);
+
     public void deletarUsuario(Usuarios usuario);
     public void atualizarUsuario(Usuarios usuario);
 }

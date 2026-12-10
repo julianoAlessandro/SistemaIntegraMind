@@ -19,18 +19,12 @@ public class Usuarios implements Serializable {
     @Column(name = "senha", length = 100, nullable = false)
     private String senha;
 
-    //2026-07-18 Guilherme: Relacionamento com a nova tabela de Cargos
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "cargo_id", nullable = false)
-    private Cargo cargo;
-
     public Usuarios() {
     }
 
-    public Usuarios(String usuario, String senha, Cargo cargo) {
+    public Usuarios(String usuario, String senha) {
         this.usuario = usuario;
         this.senha = senha;
-        this.cargo = cargo;
     }
 
     public Long getId() {
@@ -55,14 +49,6 @@ public class Usuarios implements Serializable {
 
     public void setSenha(String senha) {
         this.senha = senha;
-    }
-
-    public Cargo getCargo() {
-        return cargo;
-    }
-
-    public void setCargo(Cargo cargo) {
-        this.cargo = cargo;
     }
 
     public String getPerfil() {
