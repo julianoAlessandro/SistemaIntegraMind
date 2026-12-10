@@ -41,6 +41,10 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
         txtTipoNotaClinica.setText(notaclinica.getTiponotaclinica().toString());
         txtEvolucaoClinica.setText(notaclinica.getEvolucaoSessao());
         txtObservação.setText(notaclinica.getObservacoes());
+        txtNomeProfissional.setEditable(false);
+        txtNomeProfissional.setText(notaclinica.getNomeProfissional() != null ? notaclinica.getNomeProfissional() : "");
+        txtCrpProfissional.setEditable(false);
+        txtCrpProfissional.setText(notaclinica.getCrpProfissional() != null ? notaclinica.getCrpProfissional() : "");
         FichaProntuarioDesignUtil.aplicarDesignVisualizarNota(
                 this,
                 jLabel2,
@@ -57,7 +61,11 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
                 jScrollPane2,
                 txtEvolucaoClinica,
                 jScrollPane1,
-                txtObservação
+                txtObservação,
+                lblNomeProfissional,
+                txtNomeProfissional,
+                lblCrpProfissional,
+                txtCrpProfissional
         );
         setLocationRelativeTo(janelaPai);
     }
@@ -81,6 +89,10 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
         txtObservação = new javax.swing.JTextArea();
         jScrollPane2 = new javax.swing.JScrollPane();
         txtEvolucaoClinica = new javax.swing.JTextArea();
+        lblNomeProfissional = new javax.swing.JLabel();
+        txtNomeProfissional = new javax.swing.JTextField();
+        lblCrpProfissional = new javax.swing.JLabel();
+        txtCrpProfissional = new javax.swing.JTextField();
 
         jLabel1.setText("Data da criação da nota:");
 
@@ -104,6 +116,10 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
         txtEvolucaoClinica.setColumns(20);
         txtEvolucaoClinica.setRows(5);
         jScrollPane2.setViewportView(txtEvolucaoClinica);
+
+        lblNomeProfissional.setText("Nome:");
+
+        lblCrpProfissional.setText("CRP:");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -140,7 +156,15 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
                                 .addComponent(jLabel3)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addComponent(txtTipoNotaClinica, javax.swing.GroupLayout.PREFERRED_SIZE, 301, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(jScrollPane1))
+                            .addComponent(jScrollPane1)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(lblNomeProfissional)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(txtNomeProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(lblCrpProfissional)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(txtCrpProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addGap(0, 0, Short.MAX_VALUE))))
         );
         layout.setVerticalGroup(
@@ -172,6 +196,12 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
                 .addComponent(jLabel7)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblNomeProfissional)
+                    .addComponent(txtNomeProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblCrpProfissional)
+                    .addComponent(txtCrpProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap())
         );
 
@@ -198,6 +228,10 @@ public class VisualizarNotaClinicaView extends javax.swing.JDialog {
     private javax.swing.JTextField txtHorarioCriacao;
     private javax.swing.JTextField txtIDNota;
     private javax.swing.JTextArea txtObservação;
+    private javax.swing.JLabel lblCrpProfissional;
+    private javax.swing.JLabel lblNomeProfissional;
+    private javax.swing.JTextField txtCrpProfissional;
+    private javax.swing.JTextField txtNomeProfissional;
     private javax.swing.JTextField txtTipoNotaClinica;
     // End of variables declaration//GEN-END:variables
 

@@ -32,6 +32,7 @@ import java.util.List;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -55,6 +56,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     public FichaProntuarioPacienteView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         aplicarDesignTela();
         txtPesquisarNotaClinicaPelaEvolucao.putClientProperty("JTextField.placeholderText", "Pesquisar...");
         //2026-10-29 Juliano: Campos apenas para  visualização
@@ -117,8 +119,33 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 btnLimparPesquisa,
                 btnGravarAudioEvolucaoClinicaPaciente,
                 btnLimparEvolucao,
-                btnSalvarEvolucao
+                btnSalvarEvolucao,
+                txtNomeProfissional,
+                txtCrpProfissional,
+                btnImprimirHistoricoNotas
         );
+    }
+
+    /**
+     * Retorna a referência do botão de impressora ao lado da barra de pesquisa
+     * para implementação futura da funcionalidade de impressão.
+     */
+    public javax.swing.JButton getBtnImprimirHistoricoNotas() {
+        return btnImprimirHistoricoNotas;
+    }
+
+    /**
+     * Ponto de extensão para implementar futuramente a funcionalidade de duplicar nota clínica.
+     */
+    protected void configurarAcaoDuplicarNota(JMenuItem itemDuplicar, EvolucaoClinica evolucao) {
+        // TODO: Implementar funcionalidade de duplicar nota clínica utilizando itemDuplicar e evolucao
+    }
+
+    /**
+     * Ponto de extensão para implementar futuramente a funcionalidade de imprimir a nota clínica.
+     */
+    protected void configurarAcaoImprimirNota(JMenuItem itemImprimirNota, EvolucaoClinica evolucao) {
+        // TODO: Implementar funcionalidade de imprimir nota clínica utilizando itemImprimirNota e evolucao
     }
 
 
@@ -126,6 +153,11 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        pnlCabecalho = new javax.swing.JPanel();
+        circularIconHeader = new com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel();
+        lblTituloPagina = new javax.swing.JLabel();
+        lblSubtituloPagina = new javax.swing.JLabel();
+        seletorPacienteHeader = new com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader();
         containerNovaEvolucao = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         jLabel5 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
@@ -143,6 +175,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         jLabel4 = new javax.swing.JLabel();
         jScrollPane2 = new javax.swing.JScrollPane();
         txtObservacao = new javax.swing.JTextArea();
+        lblNomeProfissional = new javax.swing.JLabel();
+        txtNomeProfissional = new javax.swing.JTextField();
+        lblCrpProfissional = new javax.swing.JLabel();
+        txtCrpProfissional = new javax.swing.JTextField();
         btnLimparEvolucao = new javax.swing.JButton();
         btnSalvarEvolucao = new javax.swing.JButton();
         containerHistoricoNotas = new com.mycompany.sistemaintegramind.View.Componentes.Container();
@@ -153,10 +189,60 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         pnlBotoesPesquisa = new javax.swing.JPanel();
         btnBuscarNotaClinica = new javax.swing.JButton();
         btnLimparPesquisa = new javax.swing.JButton();
+        btnImprimirHistoricoNotas = new javax.swing.JButton();
         scrListaEvolucoes = new javax.swing.JScrollPane();
         pnlListaEvolucoes = new javax.swing.JPanel();
 
         setBackground(new java.awt.Color(242, 246, 244));
+
+        pnlCabecalho.setBackground(new java.awt.Color(249, 252, 251));
+
+        circularIconHeader.setBackground(new java.awt.Color(214, 237, 226));
+        circularIconHeader.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagens/MenuPacienteIcons/medical-report_green.png"))); // NOI18N
+        circularIconHeader.setCustomCircleSize(64);
+        circularIconHeader.setIconHeight(36);
+        circularIconHeader.setIconWidth(36);
+        circularIconHeader.setShadowBlur(0);
+
+        lblTituloPagina.setFont(new java.awt.Font("Segoe UI", 1, 26)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(13, 82, 65));
+        lblTituloPagina.setText("Prontuário");
+
+        lblSubtituloPagina.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblSubtituloPagina.setForeground(new java.awt.Color(82, 107, 97));
+        lblSubtituloPagina.setText("Registro de evoluções e histórico de notas clínicas");
+
+        javax.swing.GroupLayout pnlCabecalhoLayout = new javax.swing.GroupLayout(pnlCabecalho);
+        pnlCabecalho.setLayout(pnlCabecalhoLayout);
+        pnlCabecalhoLayout.setHorizontalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(24, 24, 24)
+                .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTituloPagina)
+                    .addComponent(lblSubtituloPagina))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 315, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(24, 24, 24))
+        );
+        pnlCabecalhoLayout.setVerticalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(6, 6, 6)
+                        .addComponent(lblTituloPagina)
+                        .addGap(2, 2, 2)
+                        .addComponent(lblSubtituloPagina))
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(3, 3, 3)
+                        .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 62, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(16, Short.MAX_VALUE))
+        );
 
         containerNovaEvolucao.setBackground(new java.awt.Color(255, 255, 255));
         containerNovaEvolucao.setBorderRadius(18);
@@ -238,6 +324,18 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         txtObservacao.setWrapStyleWord(true);
         jScrollPane2.setViewportView(txtObservacao);
 
+        lblNomeProfissional.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        lblNomeProfissional.setForeground(new java.awt.Color(51, 65, 85));
+        lblNomeProfissional.setText("Nome");
+
+        txtNomeProfissional.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+
+        lblCrpProfissional.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        lblCrpProfissional.setForeground(new java.awt.Color(51, 65, 85));
+        lblCrpProfissional.setText("CRP");
+
+        txtCrpProfissional.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+
         btnLimparEvolucao.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnLimparEvolucao.setForeground(new java.awt.Color(71, 85, 105));
         btnLimparEvolucao.setText("Limpar");
@@ -270,6 +368,14 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                         .addComponent(btnGravarAudioEvolucaoClinicaPaciente))
                     .addGroup(containerNovaEvolucaoLayout.createSequentialGroup()
                         .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblNomeProfissional)
+                            .addComponent(txtNomeProfissional, javax.swing.GroupLayout.DEFAULT_SIZE, 260, Short.MAX_VALUE))
+                        .addGap(12, 12, 12)
+                        .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblCrpProfissional)
+                            .addComponent(txtCrpProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(containerNovaEvolucaoLayout.createSequentialGroup()
+                        .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jLabel5)
                             .addComponent(jLabel3)
                             .addComponent(jLabel4)
@@ -297,12 +403,20 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                     .addComponent(jLabel2)
                     .addComponent(btnGravarAudioEvolucaoClinicaPaciente, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(8, 8, 8)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 210, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(14, 14, 14)
                 .addComponent(jLabel4)
                 .addGap(8, 8, 8)
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 128, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(14, 14, 14)
+                .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblNomeProfissional)
+                    .addComponent(lblCrpProfissional))
+                .addGap(6, 6, 6)
+                .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtNomeProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtCrpProfissional, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(16, 16, 16)
                 .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnLimparEvolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnSalvarEvolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -326,8 +440,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
 
         containerBarraPesquisa.setBackground(new java.awt.Color(255, 255, 255));
         containerBarraPesquisa.setBorderRadius(10);
-        containerBarraPesquisa.setMinimumSize(new java.awt.Dimension(265, 34));
-        containerBarraPesquisa.setPreferredSize(new java.awt.Dimension(265, 34));
+        containerBarraPesquisa.setMinimumSize(new java.awt.Dimension(232, 34));
+        containerBarraPesquisa.setPreferredSize(new java.awt.Dimension(232, 34));
         containerBarraPesquisa.setLayout(new java.awt.BorderLayout());
 
         txtPesquisarNotaClinicaPelaEvolucao.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
@@ -348,6 +462,11 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         pnlBotoesPesquisa.add(btnLimparPesquisa);
 
         containerBarraPesquisa.add(pnlBotoesPesquisa, java.awt.BorderLayout.EAST);
+
+        btnImprimirHistoricoNotas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagens/print.png"))); // NOI18N
+        btnImprimirHistoricoNotas.setToolTipText("Imprimir notas clínicas");
+        btnImprimirHistoricoNotas.setMinimumSize(new java.awt.Dimension(34, 34));
+        btnImprimirHistoricoNotas.setPreferredSize(new java.awt.Dimension(34, 34));
 
         scrListaEvolucoes.setBorder(null);
 
@@ -387,8 +506,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                         .addComponent(iconeHeaderHistorico, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(6, 6, 6)
                         .addComponent(jLabel1)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 24, Short.MAX_VALUE)
-                        .addComponent(containerBarraPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, 265, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 16, Short.MAX_VALUE)
+                        .addComponent(containerBarraPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, 232, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnImprimirHistoricoNotas, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addGap(12, 12, 12))
         );
         containerHistoricoNotasLayout.setVerticalGroup(
@@ -396,6 +517,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             .addGroup(containerHistoricoNotasLayout.createSequentialGroup()
                 .addGap(14, 14, 14)
                 .addGroup(containerHistoricoNotasLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnImprimirHistoricoNotas, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(containerBarraPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(iconeHeaderHistorico, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -408,6 +530,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(pnlCabecalho, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
                 .addGap(12, 12, 12)
                 .addComponent(containerNovaEvolucao, javax.swing.GroupLayout.DEFAULT_SIZE, 480, Short.MAX_VALUE)
@@ -418,7 +541,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(10, 10, 10)
+                .addComponent(pnlCabecalho, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(containerNovaEvolucao, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(containerHistoricoNotas, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
@@ -453,6 +577,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         evolucaoclinica.setEvolucaoSessao(txtEvolucaoSessao.getText());
 
         evolucaoclinica.setObservacoes(txtObservacao.getText());
+
+        evolucaoclinica.setNomeProfissional(txtNomeProfissional.getText().trim());
+
+        evolucaoclinica.setCrpProfissional(txtCrpProfissional.getText().trim());
 
         evolucaoclinica.setDataEvolucao(LocalDate.now());
 
@@ -667,6 +795,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         JButton btnVisualizar = FichaProntuarioDesignUtil.criarBotaoVisualizar();
         JButton btnRetificar = FichaProntuarioDesignUtil.criarBotaoRetificar(notaInativa);
         JButton btnInativar = FichaProntuarioDesignUtil.criarBotaoInativar(notaInativa);
+        JMenuItem itemDuplicar = FichaProntuarioDesignUtil.criarItemMenuDuplicar();
+        configurarAcaoDuplicarNota(itemDuplicar, evolucao);
+        JMenuItem itemImprimirNota = FichaProntuarioDesignUtil.criarItemMenuImprimirNota();
+        configurarAcaoImprimirNota(itemImprimirNota, evolucao);
 
         //2026-11-07 Juliano: Verifica se a evolução possui áudio
         AudioEvolucaoClinicaJPA audioJPA = new AudioEvolucaoClinicaJPA();
@@ -773,6 +905,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
 
                 txtObservacao.setText(notaOriginal.getObservacoes());
 
+                txtNomeProfissional.setText(notaOriginal.getNomeProfissional() != null ? notaOriginal.getNomeProfissional() : "");
+
+                txtCrpProfissional.setText(notaOriginal.getCrpProfissional() != null ? notaOriginal.getCrpProfissional() : "");
+
                 // Copia o tipo da nota original
                 cmbListarNotaClinica.setSelectedItem(notaOriginal.getTiponotaclinica());
 
@@ -834,13 +970,17 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 btnReproduzirAudio,
                 btnVisualizar,
                 btnRetificar,
-                btnInativar
+                btnInativar,
+                itemDuplicar,
+                itemImprimirNota
         );
     }
 
     private void Limpar() {
         txtEvolucaoSessao.setText("");
         txtObservacao.setText("");
+        txtNomeProfissional.setText("");
+        txtCrpProfissional.setText("");
     }
 
     private void atualizarHistoricoEvolucaoClinica() {
@@ -870,9 +1010,19 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
 
 
 
+
+    /**
+     * Retorna o componente seletor de paciente do cabeçalho para integração
+     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     */
+    public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
+        return seletorPacienteHeader;
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBuscarNotaClinica;
     private javax.swing.JButton btnGravarAudioEvolucaoClinicaPaciente;
+    private javax.swing.JButton btnImprimirHistoricoNotas;
     private javax.swing.JButton btnLimparEvolucao;
     private javax.swing.JButton btnLimparPesquisa;
     private javax.swing.JButton btnSalvarEvolucao;
@@ -894,11 +1044,20 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JPanel pnlBotoesPesquisa;
     private javax.swing.JPanel pnlListaEvolucoes;
+    private javax.swing.JLabel lblCrpProfissional;
+    private javax.swing.JLabel lblNomeProfissional;
     private javax.swing.JScrollPane scrListaEvolucoes;
     private javax.swing.JTextField txtDataAgendamento;
     private javax.swing.JTextArea txtEvolucaoSessao;
+    private javax.swing.JTextField txtCrpProfissional;
     private javax.swing.JTextField txtHorario;
+    private javax.swing.JTextField txtNomeProfissional;
     private javax.swing.JTextArea txtObservacao;
     private javax.swing.JTextField txtPesquisarNotaClinicaPelaEvolucao;
+        private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel circularIconHeader;
+    private javax.swing.JLabel lblSubtituloPagina;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JPanel pnlCabecalho;
+    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     // End of variables declaration//GEN-END:variables
 }

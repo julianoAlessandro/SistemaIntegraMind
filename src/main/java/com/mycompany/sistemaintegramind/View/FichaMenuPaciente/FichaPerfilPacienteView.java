@@ -19,6 +19,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     public FichaPerfilPacienteView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
 
         //2026-10-01 Juliano: Tratando informaçoes de entrada(INICIO)
         String datanascimento = String.valueOf(paciente.getDataNascimento());
@@ -63,6 +64,11 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     private void initComponents() {
         java.awt.GridBagConstraints gridBagConstraints;
 
+        pnlCabecalho = new javax.swing.JPanel();
+        circularIconHeader = new com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel();
+        lblTituloPagina = new javax.swing.JLabel();
+        lblSubtituloPagina = new javax.swing.JLabel();
+        seletorPacienteHeader = new com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader();
         container1 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         jLabel5 = new javax.swing.JLabel();
         txtSexo = new javax.swing.JTextField();
@@ -112,6 +118,65 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         setBackground(new java.awt.Color(221, 223, 237));
         setLayout(new java.awt.GridBagLayout());
+
+        pnlCabecalho.setBackground(new java.awt.Color(249, 252, 251));
+
+        circularIconHeader.setBackground(new java.awt.Color(214, 237, 226));
+        circularIconHeader.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagens/MenuPacienteIcons/paciente_green.png"))); // NOI18N
+        circularIconHeader.setCustomCircleSize(64);
+        circularIconHeader.setIconHeight(36);
+        circularIconHeader.setIconWidth(36);
+        circularIconHeader.setShadowBlur(0);
+
+        lblTituloPagina.setFont(new java.awt.Font("Segoe UI", 1, 26)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(13, 82, 65));
+        lblTituloPagina.setText("Perfil do Paciente");
+
+        lblSubtituloPagina.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblSubtituloPagina.setForeground(new java.awt.Color(82, 107, 97));
+        lblSubtituloPagina.setText("Dados pessoais, contatos e endereço do paciente");
+
+        javax.swing.GroupLayout pnlCabecalhoLayout = new javax.swing.GroupLayout(pnlCabecalho);
+        pnlCabecalho.setLayout(pnlCabecalhoLayout);
+        pnlCabecalhoLayout.setHorizontalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(24, 24, 24)
+                .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTituloPagina)
+                    .addComponent(lblSubtituloPagina))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 315, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(24, 24, 24))
+        );
+        pnlCabecalhoLayout.setVerticalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(6, 6, 6)
+                        .addComponent(lblTituloPagina)
+                        .addGap(2, 2, 2)
+                        .addComponent(lblSubtituloPagina))
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(3, 3, 3)
+                        .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 62, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(16, Short.MAX_VALUE))
+        );
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.gridwidth = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 6, 0);
+        add(pnlCabecalho, gridBagConstraints);
 
         container1.setLayout(new java.awt.GridBagLayout());
 
@@ -220,7 +285,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 0;
+        gridBagConstraints.gridy = 1;
         gridBagConstraints.gridwidth = 2;
         gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
@@ -328,7 +393,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 1;
+        gridBagConstraints.gridy = 2;
         gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.weightx = 1.0;
@@ -500,7 +565,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
-        gridBagConstraints.gridy = 1;
+        gridBagConstraints.gridy = 2;
         gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.weightx = 1.0;
@@ -584,7 +649,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 2;
+        gridBagConstraints.gridy = 3;
         gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.weightx = 1.0;
@@ -604,7 +669,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 3;
+        gridBagConstraints.gridy = 4;
         gridBagConstraints.fill = java.awt.GridBagConstraints.VERTICAL;
         gridBagConstraints.weighty = 1.0;
         add(jPanel3, gridBagConstraints);
@@ -667,6 +732,15 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     }//GEN-LAST:event_txtTelefoneCelularEmergencia02ActionPerformed
 
 
+
+    /**
+     * Retorna o componente seletor de paciente do cabeçalho para integração
+     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     */
+    public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
+        return seletorPacienteHeader;
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private com.mycompany.sistemaintegramind.View.Componentes.Container container1;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container2;
@@ -714,5 +788,10 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     private javax.swing.JTextField txtTelefoneCelularEmergencia01;
     private javax.swing.JTextField txtTelefoneCelularEmergencia02;
     private javax.swing.JTextField txtTelefoneFixo;
+        private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel circularIconHeader;
+    private javax.swing.JLabel lblSubtituloPagina;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JPanel pnlCabecalho;
+    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     // End of variables declaration//GEN-END:variables
 }

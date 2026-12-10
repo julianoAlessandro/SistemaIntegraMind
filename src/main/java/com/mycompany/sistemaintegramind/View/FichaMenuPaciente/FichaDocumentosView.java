@@ -32,6 +32,7 @@ import javax.swing.ImageIcon;
 import java.awt.Image;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader;
 import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.FichaDocumentosDesignUtil;
 import static javax.swing.JOptionPane.YES_NO_OPTION;
 
@@ -40,6 +41,7 @@ public class FichaDocumentosView extends javax.swing.JPanel {
     private Paciente paciente;
     private FichaDocumentosView fichadocumentosview;
     private DocumentoJPA documentojpa = new DocumentoJPA();
+    private final SeletorPacienteHeader seletorPacienteHeader = new SeletorPacienteHeader();
 
     public FichaDocumentosView(Paciente paciente) {
         this.paciente = paciente;
@@ -53,8 +55,10 @@ public class FichaDocumentosView extends javax.swing.JPanel {
                 btnLimparPesquisaDocumentos,
                 btnAdicionarDocumentos,
                 scroDocumentos,
-                pnlListarDocumentosPaciente
+                pnlListarDocumentosPaciente,
+                seletorPacienteHeader
         );
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
 
         txtPesquisarDocumentos.putClientProperty("JTextField.placeholderText", "Digite o nome do documento que deseja encontrar...");
 
@@ -412,6 +416,14 @@ public class FichaDocumentosView extends javax.swing.JPanel {
 
         pnlListarDocumentosPaciente.revalidate();
         pnlListarDocumentosPaciente.repaint();
+    }
+
+    /**
+     * Retorna o componente seletor de paciente do cabeçalho para integração
+     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     */
+    public SeletorPacienteHeader getSeletorPacienteHeader() {
+        return seletorPacienteHeader;
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

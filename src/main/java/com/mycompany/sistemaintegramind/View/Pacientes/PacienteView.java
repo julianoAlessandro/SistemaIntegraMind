@@ -231,6 +231,8 @@ import java.net.URL;
         jLabel27 = new javax.swing.JLabel();
         txtTelefoneComercial1 = new javax.swing.JTextField();
         jPanel9 = new javax.swing.JPanel();
+        fotoPerfilPacientePicker = new com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker();
+        jSeparatorFotoPerfil = new javax.swing.JSeparator();
         jLabel3 = new javax.swing.JLabel();
         txtNomeCliente = new javax.swing.JTextField();
         jLabel2 = new javax.swing.JLabel();
@@ -662,6 +664,8 @@ import java.net.URL;
 
         jPanel9.setOpaque(false);
 
+        jSeparatorFotoPerfil.setOrientation(javax.swing.SwingConstants.VERTICAL);
+
         jLabel3.setFont(new java.awt.Font("Arial", 0, 16)); // NOI18N
         jLabel3.setText("Nome");
 
@@ -735,6 +739,10 @@ import java.net.URL;
             jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel9Layout.createSequentialGroup()
                 .addContainerGap()
+                .addComponent(fotoPerfilPacientePicker, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(jSeparatorFotoPerfil, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
                 .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(cbSexo, 0, 0, Short.MAX_VALUE)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel9Layout.createSequentialGroup()
@@ -774,7 +782,10 @@ import java.net.URL;
         );
         jPanel9Layout.setVerticalGroup(
             jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(fotoPerfilPacientePicker, javax.swing.GroupLayout.PREFERRED_SIZE, 168, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(jSeparatorFotoPerfil)
             .addGroup(jPanel9Layout.createSequentialGroup()
+                .addGap(10, 10, 10)
                 .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel3)
                     .addComponent(jLabel2)
@@ -795,7 +806,7 @@ import java.net.URL;
                     .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(txtProfissao, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addComponent(txtIdade, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap())
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -2217,6 +2228,14 @@ import java.net.URL;
         }
     }
 
+    /**
+     * Retorna o componente visual de seleção/exibição da foto de perfil do paciente
+     * para facilitar a implementação futura do carregamento e salvamento da imagem.
+     */
+    public com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker getFotoPerfilPacientePicker() {
+        return fotoPerfilPacientePicker;
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JTabbedPane abasCadastrarClientes;
     private javax.swing.JButton btnBuscarFiltro;
@@ -2294,5 +2313,7 @@ import java.net.URL;
     private javax.swing.JTextField txtTelefoneComercial1;
     private javax.swing.JTextField txtTelefoneFixo;
     private javax.swing.JTextField txtcpf;
+    private com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker fotoPerfilPacientePicker;
+    private javax.swing.JSeparator jSeparatorFotoPerfil;
     // End of variables declaration//GEN-END:variables
 }

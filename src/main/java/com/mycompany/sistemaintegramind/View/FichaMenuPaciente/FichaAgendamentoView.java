@@ -35,6 +35,7 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
     public FichaAgendamentoView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         TabelaEstilo.aplicar(tblListarAgendamentosDeUmPaciente);
         
          tblListarAgendamentosDeUmPaciente.addMouseListener(new MouseAdapter() {
@@ -83,8 +84,62 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        pnlCabecalho = new javax.swing.JPanel();
+        circularIconHeader = new com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel();
+        lblTituloPagina = new javax.swing.JLabel();
+        lblSubtituloPagina = new javax.swing.JLabel();
+        seletorPacienteHeader = new com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader();
         jScrollPane1 = new javax.swing.JScrollPane();
         tblListarAgendamentosDeUmPaciente = new javax.swing.JTable();
+
+        pnlCabecalho.setBackground(new java.awt.Color(249, 252, 251));
+
+        circularIconHeader.setBackground(new java.awt.Color(214, 237, 226));
+        circularIconHeader.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagens/MenuPacienteIcons/calendar_green.png"))); // NOI18N
+        circularIconHeader.setCustomCircleSize(64);
+        circularIconHeader.setIconHeight(36);
+        circularIconHeader.setIconWidth(36);
+        circularIconHeader.setShadowBlur(0);
+
+        lblTituloPagina.setFont(new java.awt.Font("Segoe UI", 1, 26)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(13, 82, 65));
+        lblTituloPagina.setText("Agendamentos");
+
+        lblSubtituloPagina.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblSubtituloPagina.setForeground(new java.awt.Color(82, 107, 97));
+        lblSubtituloPagina.setText("Consultas, datas e histórico de atendimentos do paciente");
+
+        javax.swing.GroupLayout pnlCabecalhoLayout = new javax.swing.GroupLayout(pnlCabecalho);
+        pnlCabecalho.setLayout(pnlCabecalhoLayout);
+        pnlCabecalhoLayout.setHorizontalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(24, 24, 24)
+                .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTituloPagina)
+                    .addComponent(lblSubtituloPagina))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 315, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(24, 24, 24))
+        );
+        pnlCabecalhoLayout.setVerticalGroup(
+            pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(circularIconHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(6, 6, 6)
+                        .addComponent(lblTituloPagina)
+                        .addGap(2, 2, 2)
+                        .addComponent(lblSubtituloPagina))
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(3, 3, 3)
+                        .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 62, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(16, Short.MAX_VALUE))
+        );
 
         tblListarAgendamentosDeUmPaciente.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -117,16 +172,19 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(pnlCabecalho, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 837, Short.MAX_VALUE))
+                .addGap(16, 16, 16)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 811, Short.MAX_VALUE)
+                .addGap(16, 16, 16))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(61, 61, 61)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(80, Short.MAX_VALUE))
+                .addComponent(pnlCabecalho, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
+                .addGap(18, 18, 18))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -207,8 +265,22 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
     }//GEN-LAST:event_tblListarAgendamentosDeUmPacienteMouseClicked
 
 
+
+    /**
+     * Retorna o componente seletor de paciente do cabeçalho para integração
+     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     */
+    public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
+        return seletorPacienteHeader;
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable tblListarAgendamentosDeUmPaciente;
+        private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel circularIconHeader;
+    private javax.swing.JLabel lblSubtituloPagina;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JPanel pnlCabecalho;
+    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     // End of variables declaration//GEN-END:variables
 }

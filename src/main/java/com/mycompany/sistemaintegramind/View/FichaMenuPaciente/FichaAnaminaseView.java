@@ -350,11 +350,15 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     public FichaAnaminaseView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         configurarVisualizacaoInicial();
     }
 
     public void setPaciente(Paciente paciente) {
         this.paciente = paciente;
+        if (seletorPacienteHeader != null) {
+            seletorPacienteHeader.setPacienteSelecionado(paciente);
+        }
         carregarEstadoInicialPaciente();
     }
 
@@ -3476,6 +3480,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         circularIconHeader = new com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel();
         lblTituloPagina = new javax.swing.JLabel();
         lblSubtituloPagina = new javax.swing.JLabel();
+        seletorPacienteHeader = new com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader();
         container1 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         lblTituloModelos = new javax.swing.JLabel();
         pnlIndicadorVerde = new javax.swing.JPanel();
@@ -3533,7 +3538,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 .addGroup(pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblTituloPagina)
                     .addComponent(lblSubtituloPagina))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 315, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(24, 24, 24))
         );
         pnlCabecalhoLayout.setVerticalGroup(
             pnlCabecalhoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -3545,7 +3552,10 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         .addGap(6, 6, 6)
                         .addComponent(lblTituloPagina)
                         .addGap(2, 2, 2)
-                        .addComponent(lblSubtituloPagina)))
+                        .addComponent(lblSubtituloPagina))
+                    .addGroup(pnlCabecalhoLayout.createSequentialGroup()
+                        .addGap(3, 3, 3)
+                        .addComponent(seletorPacienteHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 62, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap(16, Short.MAX_VALUE))
         );
 
@@ -5494,6 +5504,15 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }//GEN-LAST:event_btnExpandirActionPerformed
 
 
+
+    /**
+     * Retorna o componente seletor de paciente do cabeçalho para integração
+     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     */
+    public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
+        return seletorPacienteHeader;
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAdicionarPergunta;
     private javax.swing.JButton btnAdulto;
@@ -5525,5 +5544,6 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     private javax.swing.JSeparator sepTituloFormulario;
     private javax.swing.JTextField txtDataAbertura;
     private javax.swing.JTextField txtTituloAnamnese;
+    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     // End of variables declaration//GEN-END:variables
 }

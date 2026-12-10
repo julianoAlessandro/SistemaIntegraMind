@@ -38,6 +38,12 @@ public class EvolucaoClinica extends Entidade implements Serializable {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String observacoes;
 
+    @Column(name = "nome_profissional", length = 150)
+    private String nomeProfissional;
+
+    @Column(name = "crp_profissional", length = 50)
+    private String crpProfissional;
+
     @ManyToOne
     @JoinColumn(name = "paciente_id", nullable = false)
     private Paciente paciente;
@@ -168,6 +174,22 @@ public class EvolucaoClinica extends Entidade implements Serializable {
     public void setRetificacoesComoNotaRetificadora(
             List<RetificarNotaClinica> retificacoesComoNotaRetificadora) {
         this.retificacoesComoNotaRetificadora = retificacoesComoNotaRetificadora;
+    }
+
+    public String getNomeProfissional() {
+        return nomeProfissional;
+    }
+
+    public void setNomeProfissional(String nomeProfissional) {
+        this.nomeProfissional = nomeProfissional;
+    }
+
+    public String getCrpProfissional() {
+        return crpProfissional;
+    }
+
+    public void setCrpProfissional(String crpProfissional) {
+        this.crpProfissional = crpProfissional;
     }
 
 }
