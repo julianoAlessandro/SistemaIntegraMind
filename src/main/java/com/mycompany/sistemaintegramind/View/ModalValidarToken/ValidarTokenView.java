@@ -111,7 +111,7 @@ public class ValidarTokenView extends javax.swing.JFrame {
 
     private void btnAtivarLicencaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtivarLicencaActionPerformed
 
-        /*
+        
        //2026-12-03 juliano: usar quando necessário para limpar uma data retrocidida pelo usuario
         LicencaService service = new LicencaService();
         service.redefinirProtecaoData();
@@ -122,7 +122,7 @@ public class ValidarTokenView extends javax.swing.JFrame {
         );
              
         
-         */
+         
         String token = txtAreaToken.getText().trim();
 
         //2026-11-25 Juliano: Verifica se o campo está vazio
