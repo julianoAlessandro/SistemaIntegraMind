@@ -8,6 +8,7 @@ import com.mycompany.sistemaintegramind.View.Avisos.LicencaExpirouView;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.prefs.Preferences;
 import javax.swing.JFrame;
 import javax.swing.Timer;
@@ -26,7 +27,7 @@ public class GerenciadorAvisosLicenca {
     private JFrame avisoAtual;
 
     //2026-11-28 Juliano: Verifica a cada minuto
-    private static final int INTERVALO_VERIFICACAO = 60 * 1000;
+    private static final int INTERVALO_VERIFICACAO = 45 * 1000;
 
     public GerenciadorAvisosLicenca(LicencaService service, Licenca licenca) {
         this.service = service;
@@ -57,6 +58,9 @@ public class GerenciadorAvisosLicenca {
 
         //2026-11-28 Juliano: Calcular a quantidade de dias restantes para acabar a licença
         long diasRestantes = service.calcularDiasRestantes(licenca);
+        System.out.println("DIAS restantes ---> " + diasRestantes);
+        
+      
 
         String chave;
 
@@ -80,7 +84,7 @@ public class GerenciadorAvisosLicenca {
         } else if (diasRestantes == 1) {
 
             chave = "aviso_1_dia";
-            intervalo = 20L * 60 * 1000;
+            intervalo = 20L * 60 *  1000;
 
         } else {
             return;
