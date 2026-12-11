@@ -75,6 +75,10 @@ public class PacienteEscolaridade extends Entidade implements Serializable {
     @JoinColumn(name = "Paciente_id")
     private Paciente paciente;
 
+    //2026-12-11 Guilherme: Construtor padrão sem argumentos exigido pelo JPA/Hibernate
+    public PacienteEscolaridade() {
+    }
+
     public PacienteEscolaridade(Long id, String serie, String nomeEscola, String cepEscolar, String bairroEscolar, String ruaEscolar, String numeroEscolar, String cidadeEscolar, EstadosBrasileiros estado, StatusPeriodoEscolar periodoescolar, TipoEscola tipoescola, String telefoneCelular, Paciente paciente) {
         this.id = id;
         this.serie = serie;

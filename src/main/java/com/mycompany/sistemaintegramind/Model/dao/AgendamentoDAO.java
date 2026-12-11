@@ -5,8 +5,6 @@
 package com.mycompany.sistemaintegramind.Model.dao;
 
 import com.mycompany.sistemaintegramind.Model.entidades.Agendamento;
-import com.mycompany.sistemaintegramind.Model.entidades.Cargo;
-import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import java.util.List;
 
 /**

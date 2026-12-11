@@ -19,6 +19,7 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
+import javax.persistence.Lob;
 import javax.persistence.OneToMany;
 import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
@@ -80,6 +81,11 @@ public class Paciente extends Entidade implements Serializable {
     private StatusPacienteAgendamentoDocumento statuspaciente;
 
   
+    //2026-12-08 Guilherme: Campo preparado para armazenar a imagem de perfil do paciente no banco (LONGBLOB)
+    @Lob
+    @Column(name = "foto_perfil", columnDefinition = "LONGBLOB")
+    private byte[] fotoPerfil;
+
     @OneToMany(mappedBy = "paciente")
     private List<Agendamento> agendamentos;
 
@@ -269,6 +275,15 @@ public class Paciente extends Entidade implements Serializable {
 
     public void setIdade(String idade) {
         this.idade = idade;
+    }
+
+    //2026-12-08 Guilherme: Getter e Setter da imagem de perfil do paciente
+    public byte[] getFotoPerfil() {
+        return fotoPerfil;
+    }
+
+    public void setFotoPerfil(byte[] fotoPerfil) {
+        this.fotoPerfil = fotoPerfil;
     }
 
     public List<Agendamento> getAgendamentos() {

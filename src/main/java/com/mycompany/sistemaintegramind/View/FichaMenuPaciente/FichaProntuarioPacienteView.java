@@ -124,6 +124,9 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 txtCrpProfissional,
                 btnImprimirHistoricoNotas
         );
+
+        //2026-12-08 Guilherme: Gancho centralizado para o botão de impressão geral do histórico de notas
+        configurarAcaoImprimirHistorico(btnImprimirHistoricoNotas, paciente);
     }
 
     /**
@@ -134,18 +137,60 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         return btnImprimirHistoricoNotas;
     }
 
-    /**
-     * Ponto de extensão para implementar futuramente a funcionalidade de duplicar nota clínica.
-     */
-    protected void configurarAcaoDuplicarNota(JMenuItem itemDuplicar, EvolucaoClinica evolucao) {
-        // TODO: Implementar funcionalidade de duplicar nota clínica utilizando itemDuplicar e evolucao
+    //2026-12-08 Guilherme: Ponto de extensão para implementar a impressão geral de todas as notas clínicas do paciente
+    protected void configurarAcaoImprimirHistorico(javax.swing.JButton btnImprimir, Paciente pacienteAtual) {
     }
 
-    /**
-     * Ponto de extensão para implementar futuramente a funcionalidade de imprimir a nota clínica.
-     */
+    //2026-12-08 Guilherme: Ponto de extensão para implementar a ação "Duplicar nota" no menu de três pontinhos
+    protected void configurarAcaoDuplicarNota(JMenuItem itemDuplicar, EvolucaoClinica evolucao) {
+    }
+
+    //2026-12-08 Guilherme: Ponto de extensão para implementar a ação "Imprimir nota" no menu de três pontinhos
     protected void configurarAcaoImprimirNota(JMenuItem itemImprimirNota, EvolucaoClinica evolucao) {
-        // TODO: Implementar funcionalidade de imprimir nota clínica utilizando itemImprimirNota e evolucao
+    }
+
+    //2026-12-08 Guilherme: Ponto centralizado para alterar o comportamento da retificação no menu de três pontinhos
+    protected void configurarAcaoRetificarNota(JButton btnRetificar, java.awt.Window janelaPai, EvolucaoClinica desabilitarNotaClinica) {
+        btnRetificar.addActionListener(e -> {
+            RetificarNotaClinicaView tela = new RetificarNotaClinicaView(janelaPai, desabilitarNotaClinica);
+
+            tela.setLocationRelativeTo(janelaPai);
+            tela.setVisible(true);
+
+            // Verifica se o usuário confirmou a retificação
+            if (tela.isRetificarNota()) {
+
+                // Guarda o objeto da retificação
+                retificacaoPendente = tela.getRetificarnota();
+
+                // Recupera a nota clínica original
+                notaOriginal = retificacaoPendente.getNotaOriginal();
+
+                //2026-10-28 Juliano: Salvando a retificação
+                // Indica que uma retificação está em andamento
+                retificacaoEmAndamento = true;
+
+                // Copia o conteúdo da nota original para a nova evolução
+                txtEvolucaoSessao.setText(notaOriginal.getEvolucaoSessao());
+
+                txtObservacao.setText(notaOriginal.getObservacoes());
+
+                txtNomeProfissional.setText(notaOriginal.getNomeProfissional() != null ? notaOriginal.getNomeProfissional() : "");
+
+                txtCrpProfissional.setText(notaOriginal.getCrpProfissional() != null ? notaOriginal.getCrpProfissional() : "");
+
+                // Copia o tipo da nota original
+                cmbListarNotaClinica.setSelectedItem(notaOriginal.getTiponotaclinica());
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Os dados da nota clínica original foram carregados "
+                        + "para edição. Revise as informações e salve a nova nota.",
+                        "Retificação de Nota Clínica",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+        });
     }
 
 
@@ -881,46 +926,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             tela.setVisible(true);
         });
 
-        btnRetificar.addActionListener(e -> {
-            RetificarNotaClinicaView tela = new RetificarNotaClinicaView(janelaPai, desabilitarNotaClinica);
-
-            tela.setLocationRelativeTo(janelaPai);
-            tela.setVisible(true);
-
-            // Verifica se o usuário confirmou a retificação
-            if (tela.isRetificarNota()) {
-
-                // Guarda o objeto da retificação
-                retificacaoPendente = tela.getRetificarnota();
-
-                // Recupera a nota clínica original
-                notaOriginal = retificacaoPendente.getNotaOriginal();
-
-                //2026-10-28 Juliano: Salvando a retificação
-                // Indica que uma retificação está em andamento
-                retificacaoEmAndamento = true;
-
-                // Copia o conteúdo da nota original para a nova evolução
-                txtEvolucaoSessao.setText(notaOriginal.getEvolucaoSessao());
-
-                txtObservacao.setText(notaOriginal.getObservacoes());
-
-                txtNomeProfissional.setText(notaOriginal.getNomeProfissional() != null ? notaOriginal.getNomeProfissional() : "");
-
-                txtCrpProfissional.setText(notaOriginal.getCrpProfissional() != null ? notaOriginal.getCrpProfissional() : "");
-
-                // Copia o tipo da nota original
-                cmbListarNotaClinica.setSelectedItem(notaOriginal.getTiponotaclinica());
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Os dados da nota clínica original foram carregados "
-                        + "para edição. Revise as informações e salve a nova nota.",
-                        "Retificação de Nota Clínica",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
-            }
-        });
+        //2026-12-08 Guilherme: Ação de retificação isolada em configurarAcaoRetificarNota para facilitar futuras alterações
+        configurarAcaoRetificarNota(btnRetificar, janelaPai, desabilitarNotaClinica);
 
         btnInativar.addActionListener(e -> {
             //2026-10-27 Juliano: caso tiver  INATIVO ele não pergunta mais para abrir a outra tela

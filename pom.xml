@@ -38,11 +38,11 @@
             <version>5.4.12.Final</version>
         </dependency>
 
-        <!-- MySQL Connector -->
+        <!-- 2026-12-11 Guilherme: Driver nativo do MariaDB (evita erro de metadados RESERVED com MySQL Connector/J) -->
         <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
-            <version>8.0.33</version>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <version>3.3.3</version>
         </dependency>
 
        

@@ -23,7 +23,7 @@ public class UsuarioJPA implements UsuarioDAO {
             em = JPAUtil.getEntityManager();
             em.getTransaction().begin();
 
-            //2026-07-18 Guilherme: HASH DA SENHA
+            // HASH DA SENHA
             String senhaHash = BCrypt.hashpw(usuario.getSenha(), BCrypt.gensalt());
             usuario.setSenha(senhaHash);
 
@@ -48,8 +48,7 @@ public class UsuarioJPA implements UsuarioDAO {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
-            //2026-07-18 Guilherme: Alterado para carregar o Cargo e suas Permissões juntos de forma performática
-            String jpql = "SELECT DISTINCT u FROM Usuarios u LEFT JOIN FETCH u.cargo c LEFT JOIN FETCH c.permissoes";
+            String jpql = "SELECT u FROM Usuarios u";
             listUsuarios = em.createQuery(jpql, Usuarios.class).getResultList();
 
         } catch (Exception e) {
@@ -64,28 +63,38 @@ public class UsuarioJPA implements UsuarioDAO {
     }
 
     @Override
+    public long contarUsuarios() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Long total = em.createQuery("SELECT COUNT(u) FROM Usuarios u", Long.class)
+                    .getSingleResult();
+            return total != null ? total : 0L;
+        } finally {
+            if (em != null) {
+                em.close();
+            }
+        }
+    }
+
+    @Override
     public Usuarios login(String usuario, String senha) {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
-            //2026-07-18 Guilherme: JPQL atualizada trazendo o Cargo e as Permissões necessárias para a segurança modular
-            String jpql = "SELECT u FROM Usuarios u "
-                    + "JOIN FETCH u.cargo c "
-                    + "LEFT JOIN FETCH c.permissoes "
-                    + "WHERE u.usuario = :usuario";
+            String jpql = "SELECT u FROM Usuarios u WHERE u.usuario = :usuario";
 
             Usuarios user = em.createQuery(jpql, Usuarios.class)
                     .setParameter("usuario", usuario)
                     .getSingleResult();
 
-            //2026-07-18 Guilherme: VALIDA SENHA COM HASH
+            // VALIDA SENHA COM HASH
             if (BCrypt.checkpw(senha, user.getSenha())) {
                 System.out.println("Usuário e senha corretos! Login realizado com sucesso.");
                 return user;
             }
 
         } catch (NoResultException e) {
-            return null; //2026-07-18 Guilherme: Usuário não encontrado
+            return null; // Usuário não encontrado
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
@@ -94,7 +103,7 @@ public class UsuarioJPA implements UsuarioDAO {
             }
         }
 
-        return null; //2026-07-18 Guilherme: Senha incorreta ou erro interno
+        return null; // Senha incorreta ou erro interno
     }
 
     @Override
@@ -125,7 +134,7 @@ public class UsuarioJPA implements UsuarioDAO {
         try {
             em.getTransaction().begin();
 
-            //2026-07-18 Guilherme: ⚠️ IMPORTANTE: só re-hash se a senha foi alterada
+            // IMPORTANTE: só re-hash se a senha foi alterada
             if (usuario.getSenha() != null && !usuario.getSenha().startsWith("$2a$")) {
                 String senhaHash = BCrypt.hashpw(usuario.getSenha(), BCrypt.gensalt());
                 usuario.setSenha(senhaHash);

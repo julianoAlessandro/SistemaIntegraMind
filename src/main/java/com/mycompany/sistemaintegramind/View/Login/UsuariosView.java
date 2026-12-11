@@ -4,15 +4,10 @@
  */
 package com.mycompany.sistemaintegramind.View.Login;
 
-import com.mycompany.sistemaintegramind.Model.dao.impl.CargoJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.UsuarioJPA;
-import com.mycompany.sistemaintegramind.Model.entidades.Cargo;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
 import com.mycompany.sistemaintegramind.View.Componentes.TabelaEstilo;
-import com.mycompany.sistemaintegramind.View.Componentes.TabelaEstilo;
-import java.math.BigDecimal;
 import java.util.List;
-import javax.swing.ImageIcon;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
@@ -34,30 +29,20 @@ public class UsuariosView extends javax.swing.JPanel {
 
         tabUsuarios.setRowSelectionAllowed(true);
         TabelaEstilo.aplicar(tabUsuarios);
-        carregarComboBoxCargos();
         carregarTabelaUsuarios();
     }
-    
-    
 
     private Usuarios lerCamposUsuario() {
-
         Usuarios usuario = new Usuarios();
         usuario.setId(idUsuario);
         usuario.setUsuario(txtNome.getText().trim());
         usuario.setSenha(txtSenha.getText());
-
-        //2026-07-18 Guilherme: Pega o objeto Cargo completo que já contém o ID
-        Cargo cargoSelecionado = (Cargo) txtCargo.getSelectedItem();
-        usuario.setCargo(cargoSelecionado);
-
         return usuario;
     }
 
     private void limparTelaCadastroUsuario() {
         txtNome.setText("");
         txtSenha.setText("");
-        txtCargo.setSelectedIndex(0);
         txtNome.requestFocus();
 
         idUsuario = null;
@@ -68,7 +53,7 @@ public class UsuariosView extends javax.swing.JPanel {
             UsuarioJPA jpa = new UsuarioJPA();
             List<Usuarios> listUsuarios = jpa.listarUsuarios();
 
-            String[] colunas = {"ID", "Nome / Usuário", "Cargo"};
+            String[] colunas = {"ID", "Nome / Usuário"};
 
             DefaultTableModel model = new DefaultTableModel(colunas, 0) {
                 @Override
@@ -80,8 +65,7 @@ public class UsuariosView extends javax.swing.JPanel {
             for (Usuarios u : listUsuarios) {
                 model.addRow(new Object[]{
                     u.getId(),
-                    u.getUsuario(),
-                    u.getCargo().getNome()
+                    u.getUsuario()
                 });
             }
 
@@ -94,22 +78,6 @@ public class UsuariosView extends javax.swing.JPanel {
         } catch (Exception e) {
             e.printStackTrace();
             JOptionPane.showMessageDialog(this, "Erro ao carregar lista de usuários: " + e.getMessage());
-        }
-    }
-
-    private void carregarComboBoxCargos() {
-        try {
-            CargoJPA cargoJPA = new CargoJPA();
-            List<Cargo> listaCargos = cargoJPA.listarCargos();
-
-            txtCargo.removeAllItems();
-
-            for (Cargo c : listaCargos) {
-                txtCargo.addItem(c); //2026-07-18 Guilherme: Adiciona o objeto Cargo diretamente
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Erro ao carregar os cargos no formulário: " + e.getMessage());
         }
     }
 
@@ -129,8 +97,6 @@ public class UsuariosView extends javax.swing.JPanel {
         jLabel15 = new javax.swing.JLabel();
         jSeparator1 = new javax.swing.JSeparator();
         jTextField1 = new javax.swing.JTextField();
-        jTextField2 = new javax.swing.JTextField();
-        jLabel10 = new javax.swing.JLabel();
         jLabel11 = new javax.swing.JLabel();
         jButton2 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
@@ -142,8 +108,6 @@ public class UsuariosView extends javax.swing.JPanel {
         jLabel1 = new javax.swing.JLabel();
         labelNomeUsuario = new javax.swing.JLabel();
         labelSenha = new javax.swing.JLabel();
-        labelSenha1 = new javax.swing.JLabel();
-        txtCargo = new javax.swing.JComboBox<>();
         txtNome = new javax.swing.JTextField();
         txtSenha = new javax.swing.JTextField();
         jSeparator2 = new javax.swing.JSeparator();
@@ -161,11 +125,6 @@ public class UsuariosView extends javax.swing.JPanel {
         jLabel15.setIconTextGap(6);
 
         jTextField1.addActionListener(this::jTextField1ActionPerformed);
-
-        jTextField2.addActionListener(this::jTextField2ActionPerformed);
-
-        jLabel10.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel10.setText("Cargo");
 
         jLabel11.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         jLabel11.setText("Nome");
@@ -188,22 +147,12 @@ public class UsuariosView extends javax.swing.JPanel {
                     .addComponent(jLabel15)
                     .addGroup(container1Layout.createSequentialGroup()
                         .addGroup(container1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(container1Layout.createSequentialGroup()
-                                .addComponent(jLabel11)
-                                .addGap(156, 156, 156))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, container1Layout.createSequentialGroup()
-                                .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, 194, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)))
-                        .addGroup(container1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(container1Layout.createSequentialGroup()
-                                .addComponent(jLabel10)
-                                .addGap(0, 0, Short.MAX_VALUE))
-                            .addGroup(container1Layout.createSequentialGroup()
-                                .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, 194, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 446, Short.MAX_VALUE)
-                                .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 103, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jButton3)))))
+                            .addComponent(jLabel11)
+                            .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 586, Short.MAX_VALUE)
+                        .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 103, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton3)))
                 .addContainerGap())
             .addComponent(jSeparator1, javax.swing.GroupLayout.Alignment.TRAILING)
         );
@@ -217,13 +166,9 @@ public class UsuariosView extends javax.swing.JPanel {
                 .addGroup(container1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(container1Layout.createSequentialGroup()
                         .addGap(11, 11, 11)
-                        .addGroup(container1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel10)
-                            .addComponent(jLabel11))
+                        .addComponent(jLabel11)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(container1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(0, 0, Short.MAX_VALUE))
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, container1Layout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -247,15 +192,23 @@ public class UsuariosView extends javax.swing.JPanel {
 
         tabUsuarios.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null},
+                {null, null},
+                {null, null},
+                {null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "ID", "Nome / Usuário"
             }
-        ));
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
         jScrollPane1.setViewportView(tabUsuarios);
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -312,25 +265,6 @@ public class UsuariosView extends javax.swing.JPanel {
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.insets = new java.awt.Insets(15, 5, 0, 0);
         jPanel4.add(labelSenha, gridBagConstraints);
-
-        labelSenha1.setFont(new java.awt.Font("Arial", 0, 24)); // NOI18N
-        labelSenha1.setText("Cargo");
-        gridBagConstraints = new java.awt.GridBagConstraints();
-        gridBagConstraints.gridx = 1;
-        gridBagConstraints.gridy = 2;
-        gridBagConstraints.ipadx = 13;
-        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 15, 0, 0);
-        jPanel4.add(labelSenha1, gridBagConstraints);
-
-        gridBagConstraints = new java.awt.GridBagConstraints();
-        gridBagConstraints.gridx = 1;
-        gridBagConstraints.gridy = 3;
-        gridBagConstraints.ipadx = 227;
-        gridBagConstraints.ipady = 10;
-        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 15, 0, 0);
-        jPanel4.add(txtCargo, gridBagConstraints);
 
         txtNome.addActionListener(this::txtNomeActionPerformed);
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -421,16 +355,11 @@ public class UsuariosView extends javax.swing.JPanel {
         // TODO add your handling code here:
     }//GEN-LAST:event_jTextField1ActionPerformed
 
-    private void jTextField2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField2ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_jTextField2ActionPerformed
-
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
 
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-
 
     }//GEN-LAST:event_jButton3ActionPerformed
 
@@ -500,7 +429,6 @@ public class UsuariosView extends javax.swing.JPanel {
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
     private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel15;
     private javax.swing.JPanel jPanel1;
@@ -511,12 +439,9 @@ public class UsuariosView extends javax.swing.JPanel {
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JTextField jTextField1;
-    private javax.swing.JTextField jTextField2;
     private javax.swing.JLabel labelNomeUsuario;
     private javax.swing.JLabel labelSenha;
-    private javax.swing.JLabel labelSenha1;
     private javax.swing.JTable tabUsuarios;
-    private javax.swing.JComboBox<com.mycompany.sistemaintegramind.Model.entidades.Cargo> txtCargo;
     private javax.swing.JTextField txtNome;
     private javax.swing.JTextField txtSenha;
     // End of variables declaration//GEN-END:variables
