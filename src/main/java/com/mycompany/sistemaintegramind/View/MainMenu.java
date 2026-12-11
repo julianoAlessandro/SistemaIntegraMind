@@ -11,17 +11,6 @@ import com.mycompany.sistemaintegramind.View.Login.LoginView;
 import com.mycompany.sistemaintegramind.View.Pacientes.PacienteView;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
 import com.mycompany.sistemaintegramind.View.Agenda.AgendaView;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.GerenciadorAvisosLicenca;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.Licenca;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaRepository;
-import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaService;
-import com.mycompany.sistemaintegramind.View.Agenda.AgendaView;
-import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca10DiasView;
-import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca15DiasView;
-import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca1DiaView;
-import com.mycompany.sistemaintegramind.View.Avisos.ExpiraLicenca5DiasView;
-import com.mycompany.sistemaintegramind.View.Avisos.LicencaExpirouView;
-import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
 import com.mycompany.sistemaintegramind.View.Painel.PainelView;
 import com.mycompany.sistemaintegramind.View.Configuracoes.ConfiguracoesView;
 import com.mycompany.sistemaintegramind.View.Recursos.RecursoView;
@@ -55,6 +44,8 @@ import javax.swing.SwingWorker;
     public class MainMenu extends javax.swing.JFrame {
 
         private JButton botaoSelecionado;
+        //2026-12-11 Guilherme: Referência do PainelView para atualizar o usuário após pré-carregamento
+        private PainelView painelView;
         private FinanceiroView financeiro;
         private CardLayout cardlayout; //2025-11-08 Juliano: Criação do atributo global da classe para poder ser chamado nos métodos de eventos do java
         private AgendaView agenda;
@@ -94,7 +85,8 @@ import javax.swing.SwingWorker;
             //2025-11-08 Juliano: Cria um layout para poder adicionar várias paginas juntas como se fosse um baralho
             cardlayout = new CardLayout();
             MenuPrincipal.setLayout(cardlayout);
-            MenuPrincipal.add(new PainelView(usuarioLogado), "Painel");
+            painelView = new PainelView(usuarioLogado);
+            MenuPrincipal.add(painelView, "Painel");
             MenuPrincipal.add(new PacienteView(), "Pacientes");
             MenuPrincipal.add(new DashboardView(), "Dashboard");
             MenuPrincipal.add(new AgendaView(), "Agenda");
@@ -127,8 +119,13 @@ import javax.swing.SwingWorker;
         }
 
         public void setUsuarioLogado(Usuarios usuarioLogado) {
+            //2026-12-11 Guilherme: Atualiza referência do usuário na janela principal e no PainelView pré-carregado
+            this.usuarioLogado = usuarioLogado;
             if (usuarioLogado != null) {
                 this.setTitle("IntegraMind - Usuário: " + usuarioLogado.getUsuario());
+            }
+            if (painelView != null) {
+                painelView.setUsuarioLogado(usuarioLogado);
             }
         }
 
@@ -310,7 +307,7 @@ import javax.swing.SwingWorker;
         menu1Layout.setHorizontalGroup(
             menu1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, menu1Layout.createSequentialGroup()
-                .addContainerGap(48, Short.MAX_VALUE)
+                .addContainerGap(43, Short.MAX_VALUE)
                 .addComponent(painelImagemGradiente1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(44, 44, 44))
             .addGroup(menu1Layout.createSequentialGroup()
@@ -329,7 +326,7 @@ import javax.swing.SwingWorker;
                 .addGroup(menu1Layout.createSequentialGroup()
                     .addContainerGap()
                     .addComponent(jLabel4)
-                    .addContainerGap(42, Short.MAX_VALUE)))
+                    .addContainerGap(37, Short.MAX_VALUE)))
         );
         menu1Layout.setVerticalGroup(
             menu1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -371,7 +368,7 @@ import javax.swing.SwingWorker;
         MenuPrincipal.setLayout(MenuPrincipalLayout);
         MenuPrincipalLayout.setHorizontalGroup(
             MenuPrincipalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 355, Short.MAX_VALUE)
+            .addGap(0, 305, Short.MAX_VALUE)
         );
         MenuPrincipalLayout.setVerticalGroup(
             MenuPrincipalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -762,54 +759,6 @@ import javax.swing.SwingWorker;
             frame.setLocationRelativeTo(null);
             frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
             frame.setVisible(true);
-        
-         //2026-11-28 Juliano: Iniciando primeiro a validação da licença
-        javax.swing.SwingUtilities.invokeLater(() -> {
-
-            
-            //2026-11-28 Juliano:Buscando uma licença valida no sistema 
-            LicencaRepository repository = new LicencaRepository();
-            LicencaService service = new LicencaService();
-
-            //2026-11-28 Juliano: Retorna o objeto da licenca que eu quero para poder confirmar se a licenca é valida ou nao 
-            Licenca licenca = repository.buscarLicenca();           
-            long diasrestantes = service.calcularDiasRestantes(licenca);
-           
-            
-            //2026-12-03 Juliano: Verifica a validade da licença
-            if (service.verificarLicenca(licenca)) {
-
-    
-                JFrame frame = new JFrame("IntegraMIND");
-
-                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                frame.setContentPane(new LoginView());
-                frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-                frame.setLocationRelativeTo(null);
-                frame.setVisible(true);
-
-                //2026-11-28 Juliano: Inicia o gerenciamento dos avisos
-                GerenciadorAvisosLicenca gerenciadorAvisos = new GerenciadorAvisosLicenca(service, licenca);
-                gerenciadorAvisos.iniciar();
-
-            } else {
-
-                //2026-11-28 Juliano: Veirfica se a licença expirou abrindo a tela de expiração
-                if (licenca != null && diasrestantes < 0) {
-
-                    LicencaExpirouView licencaexpirou = new LicencaExpirouView();
-                    licencaexpirou.setLocationRelativeTo(null);
-                    licencaexpirou.setVisible(true);
-
-                } else {
-
-                    //2026-12-03 Juliano: Sem licença ou licença inválida
-                    ValidarTokenView telaAtivacao = new ValidarTokenView();
-
-                    telaAtivacao.setLocationRelativeTo(null);
-                    telaAtivacao.setVisible(true);
-                }
-            }
 
         });
     }

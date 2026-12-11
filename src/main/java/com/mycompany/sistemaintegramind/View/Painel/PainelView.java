@@ -25,10 +25,20 @@ public class PainelView extends javax.swing.JPanel {
     
     private Usuarios usuarioLogado;
     
+    //2026-12-11 Guilherme: Atualiza o usuário logado no painel de forma segura (aceita null no pré-carregamento)
+    public void setUsuarioLogado(Usuarios usuarioLogado) {
+        this.usuarioLogado = usuarioLogado;
+        if (usuarioLogado != null && usuarioLogado.getUsuario() != null) {
+            lblUsuario.setText(usuarioLogado.getUsuario());
+        } else {
+            lblUsuario.setText("");
+        }
+    }
+
     public PainelView(Usuarios usuariologado) {
         initComponents();
-        this.usuarioLogado = usuariologado;
-        lblUsuario.setText(usuariologado.getUsuario());
+        //2026-12-11 Guilherme: Evita NullPointerException no pré-carregamento da MainMenu quando usuarioLogado ainda é null
+        setUsuarioLogado(usuariologado);
         
         container6.setCardStyle();
         container8.setCardStyle();
@@ -231,7 +241,7 @@ public class PainelView extends javax.swing.JPanel {
                 .addComponent(jLabel14)
                 .addContainerGap())
             .addGroup(containerHojeLayout.createSequentialGroup()
-                .addGap(32, 32, 32)
+                .addGap(14, 14, 14)
                 .addComponent(circularIconLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
