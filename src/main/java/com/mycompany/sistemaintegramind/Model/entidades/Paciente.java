@@ -73,7 +73,8 @@ public class Paciente extends Entidade implements Serializable {
     private String profissao;
 
     private String idade;
-
+    
+  
     @Enumerated(EnumType.STRING)
     private EstadosBrasileiros estado;
 
@@ -93,7 +94,7 @@ public class Paciente extends Entidade implements Serializable {
 
     }
 
-    public Paciente(Long id, String nome, Sexo sexo, String cpf, LocalDate dataNascimento, String telefoneCelular, String telefoneUrgencia, String telefoneFixo, String email, String cep, String bairro, String rua, String numero, String complemento, String cidade, String profissao, String idade, EstadosBrasileiros estado, StatusPacienteAgendamentoDocumento statuspaciente, Agendamento agendamento) {
+    public Paciente(Long id, String nome, Sexo sexo, String cpf, LocalDate dataNascimento, String telefoneCelular, String telefoneUrgencia, String telefoneFixo, String email, String cep, String bairro, String rua, String numero, String complemento, String cidade, String profissao, String idade, EstadosBrasileiros estado, StatusPacienteAgendamentoDocumento statuspaciente, Agendamento agendamento, byte[] fotoPerfil) {
         this.id = id;
         this.nome = nome;
         this.sexo = sexo;
@@ -114,6 +115,8 @@ public class Paciente extends Entidade implements Serializable {
         this.estado = estado;
         this.statuspaciente = statuspaciente;
         this.agendamentos = agendamentos;
+        this.fotoPerfil = fotoPerfil;
+       
 
     }
 
@@ -298,4 +301,8 @@ public class Paciente extends Entidade implements Serializable {
     public String toString() {
         return nome;
     }
+
+  
+    
+    
 }
