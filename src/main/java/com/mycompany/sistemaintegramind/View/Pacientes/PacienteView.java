@@ -16,6 +16,7 @@ import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.StatusPacie
 import com.mycompany.sistemaintegramind.View.Componentes.BotaoEstilo;
 import com.mycompany.sistemaintegramind.View.Componentes.ComponenteUtil;
 import com.mycompany.sistemaintegramind.View.Componentes.TabelaEstilo;
+import com.mycompany.sistemaintegramind.View.FichaMenuPaciente.AdicionarDocumentoPacienteView;
 import java.awt.Color;
 import java.util.List;
 import com.mycompany.sistemaintegramind.View.PerfilPaciente.SelecionarPerfilPacienteView;
@@ -53,6 +54,8 @@ import javax.swing.JFormattedTextField;
 import java.text.ParseException;
 import javax.swing.text.*;
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -66,127 +69,165 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.WebDriverException;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import javax.swing.JFileChooser;
 
 /**
  *
  * @author Juliano
  */
-  
+public class PacienteView extends javax.swing.JPanel {
 
-    public class PacienteView extends javax.swing.JPanel {
+    Paciente paciente = new Paciente();
+    private PacienteJPA pacientejpa = new PacienteJPA();
+    private PacienteFiltro filtro = new PacienteFiltro();
+    private List<Paciente> listarPacientesFiltrados;
+    private Paciente pacienteSelecionado;
+    private boolean abrindoFicha = false;
+    private File arquivoSelecionado;
 
-        Paciente paciente = new Paciente();
-        private PacienteJPA pacientejpa = new PacienteJPA();
-        private PacienteFiltro filtro = new PacienteFiltro();
-        private List<Paciente> listarPacientesFiltrados;
-        private Paciente pacienteSelecionado;
-        private boolean abrindoFicha = false;
+    // 2026-11-03 Juliano: Controle do Chrome para WhatsApp
+    private WebDriver driverWhatsApp;
 
-        // 2026-11-03 Juliano: Controle do Chrome para WhatsApp
-        private WebDriver driverWhatsApp;
+    public PacienteView() {
+        initComponents();
+        // 2026-11-11 Juliano: Registra o evento da tabela apenas uma vez
+        configurarCliqueTabelaPacientes();
 
-        public PacienteView() {
-            initComponents();
-            // 2026-11-11 Juliano: Registra o evento da tabela apenas uma vez
-            configurarCliqueTabelaPacientes();
+        //2026-12-14 Juliano: abrindo o explorador de arquivos para poder pegar a imagem do paciente
+        fotoPerfilPacientePicker.setOnSelecionarImagem(() -> {
 
-            jLabel3.setText("<html>Nome <font color='red'>*</font></html>");
+            JFileChooser chooser = new JFileChooser();
 
-            ComponenteUtil.formatarScrollInvisivel(jScrollPane3);
-            container1.setBorder(new javax.swing.border.EmptyBorder(10, 10, 10, 10));
-            /*  BotaoEstilo.aplicarEfeito(btnSalvar,
+            chooser.setDialogTitle("Selecionar foto do paciente");
+
+            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+                    "Imagens (JPG, PNG)", "jpg", "jpeg", "png"
+            ));
+
+            int resultado = chooser.showOpenDialog(this);
+
+            if (resultado == JFileChooser.APPROVE_OPTION) {
+
+                arquivoSelecionado = chooser.getSelectedFile();
+
+                System.out.println("Imagem selecionada: " + arquivoSelecionado);
+
+                try {
+
+                    fotoPerfilPacientePicker.setImagemPerfil(arquivoSelecionado);
+
+                } catch (IOException e) {
+
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Erro ao carregar a imagem: " + e.getMessage(),
+                            "Erro",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+
+                }
+            }
+        });
+
+        jLabel3.setText("<html>Nome <font color='red'>*</font></html>");
+
+        ComponenteUtil.formatarScrollInvisivel(jScrollPane3);
+        container1.setBorder(new javax.swing.border.EmptyBorder(10, 10, 10, 10));
+        /*  BotaoEstilo.aplicarEfeito(btnSalvar,
                 new Color(106, 218, 160),
                 new Color(87, 179, 131),
                 new Color(72, 148, 109)
         );*/
-            TabelaEstilo.aplicar(tblPacientes);
+        TabelaEstilo.aplicar(tblPacientes);
 
-            //2025-12-22 Guilherme: Define placeholders dos campos
-            txtNome.putClientProperty("JTextField.placeholderText", "Ex: João da Silva");
-            txtcpf.putClientProperty("JTextField.placeholderText", "Ex: 123.456.789-00");
-            txtEmail.putClientProperty("JTextField.placeholderText", "Ex: joao@email.com");
-            txtNomeCliente.putClientProperty("JTextField.placeholderText", "Ex: João da Silva");
-            txtDataNascimento.putClientProperty("JTextField.placeholderText", "Ex: 22/12/2005");
-            txtTelefoneFixo.putClientProperty("JTextField.placeholderText", "Ex: (11) 3456-7890");
-            txtTelefoneCelular.putClientProperty("JTextField.placeholderText", "Ex: (11) 91234-5678");
-            txtTelefoneComercial.putClientProperty("JTextField.placeholderText", "Ex: (11) 3344-5566");
-            txtBuscaCep.putClientProperty("JTextField.placeholderText", "Ex: 01001-000");
-            txtRua.putClientProperty("JTextField.placeholderText", "Ex: Av. Paulista");
-            txtBairro.putClientProperty("JTextField.placeholderText", "Ex: Bela Vista");
-            txtNumero.putClientProperty("JTextField.placeholderText", "Ex: 1000");
-            txtComplemento.putClientProperty("JTextField.placeholderText", "Ex: Apto 12, Bloco B");
-            txtProfissao.putClientProperty("JTextField.placeholderText", "Ex: Autônomo");
-            txtIdade.putClientProperty("JTextField.placeholderText", "Ex: 21");
+        //2025-12-22 Guilherme: Define placeholders dos campos
+        txtNome.putClientProperty("JTextField.placeholderText", "Ex: João da Silva");
+        txtcpf.putClientProperty("JTextField.placeholderText", "Ex: 123.456.789-00");
+        txtEmail.putClientProperty("JTextField.placeholderText", "Ex: joao@email.com");
+        txtNomeCliente.putClientProperty("JTextField.placeholderText", "Ex: João da Silva");
+        txtDataNascimento.putClientProperty("JTextField.placeholderText", "Ex: 22/12/2005");
+        txtTelefoneFixo.putClientProperty("JTextField.placeholderText", "Ex: (11) 3456-7890");
+        txtTelefoneCelular.putClientProperty("JTextField.placeholderText", "Ex: (11) 91234-5678");
+        txtTelefoneComercial.putClientProperty("JTextField.placeholderText", "Ex: (11) 3344-5566");
+        txtBuscaCep.putClientProperty("JTextField.placeholderText", "Ex: 01001-000");
+        txtRua.putClientProperty("JTextField.placeholderText", "Ex: Av. Paulista");
+        txtBairro.putClientProperty("JTextField.placeholderText", "Ex: Bela Vista");
+        txtNumero.putClientProperty("JTextField.placeholderText", "Ex: 1000");
+        txtComplemento.putClientProperty("JTextField.placeholderText", "Ex: Apto 12, Bloco B");
+        txtProfissao.putClientProperty("JTextField.placeholderText", "Ex: Autônomo");
+        txtIdade.putClientProperty("JTextField.placeholderText", "Ex: 21");
 
-            //2025-12-23 Guilherme: Ajusta aparência das abas
-            abasCadastrarClientes.putClientProperty("JTabbedPane.tabHeight", 45);
-            UIManager.put("TabbedPane.tabInsets", new Insets(0, 20, 0, 20));
-            abasCadastrarClientes.putClientProperty("JTabbedPane.underlineColor", new Color(58, 58, 191));
-            abasCadastrarClientes.putClientProperty("JTabbedPane.tabUnderlineHeight", 3);
+        //2025-12-23 Guilherme: Ajusta aparência das abas
+        abasCadastrarClientes.putClientProperty("JTabbedPane.tabHeight", 45);
+        UIManager.put("TabbedPane.tabInsets", new Insets(0, 20, 0, 20));
+        abasCadastrarClientes.putClientProperty("JTabbedPane.underlineColor", new Color(58, 58, 191));
+        abasCadastrarClientes.putClientProperty("JTabbedPane.tabUnderlineHeight", 3);
 
-            cbSexo.setModel(new DefaultComboBoxModel<>(Sexo.values()));
-            cbEstadosSigla.setModel(new DefaultComboBoxModel<>(EstadosBrasileiros.values()));
+        cbSexo.setModel(new DefaultComboBoxModel<>(Sexo.values()));
+        cbEstadosSigla.setModel(new DefaultComboBoxModel<>(EstadosBrasileiros.values()));
 
-            tblPacientes.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-            tblPacientes.setRowHeight(28);
+        tblPacientes.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        tblPacientes.setRowHeight(28);
 
-            //2026-01-10 Guilherme: Máscara para data e números de telefone
-            ((AbstractDocument) txtDataNascimento.getDocument()).setDocumentFilter(new MascaraData());
-            txtDataNascimento.getActionMap().put("invalid-edit", new javax.swing.AbstractAction() {
-                @Override
-                public void actionPerformed(java.awt.event.ActionEvent e) {
-                    /* Não faz nada, logo, não faz barulho */
-                }
-            });
-
-            // Lista de campos de telefone para aplicar o filtro e silenciar
-            javax.swing.JTextField[] camposTelefone = {txtTelefoneCelular, txtTelefoneFixo, txtTelefoneComercial};
-
-            for (javax.swing.JTextField campo : camposTelefone) {
-                // Aplica a máscara moderna
-                ((AbstractDocument) campo.getDocument()).setDocumentFilter(new MascaraTelefone());
-
-                // Remove o barulho (beep) de erro
-                campo.getActionMap().put("invalid-edit", new javax.swing.AbstractAction() {
-                    @Override
-                    public void actionPerformed(java.awt.event.ActionEvent e) {
-                    }
-                });
+        //2026-01-10 Guilherme: Máscara para data e números de telefone
+        ((AbstractDocument) txtDataNascimento.getDocument()).setDocumentFilter(new MascaraData());
+        txtDataNascimento.getActionMap().put("invalid-edit", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                /* Não faz nada, logo, não faz barulho */
             }
+        });
 
-            ((AbstractDocument) txtEmail.getDocument()).setDocumentFilter(new FiltroEmail());
+        // Lista de campos de telefone para aplicar o filtro e silenciar
+        javax.swing.JTextField[] camposTelefone = {txtTelefoneCelular, txtTelefoneFixo, txtTelefoneComercial};
 
-            // Silenciador de sons CEP, CPF e CNPJ
-            javax.swing.Action silenciador = new javax.swing.AbstractAction() {
+        for (javax.swing.JTextField campo : camposTelefone) {
+            // Aplica a máscara moderna
+            ((AbstractDocument) campo.getDocument()).setDocumentFilter(new MascaraTelefone());
+
+            // Remove o barulho (beep) de erro
+            campo.getActionMap().put("invalid-edit", new javax.swing.AbstractAction() {
                 @Override
                 public void actionPerformed(java.awt.event.ActionEvent e) {
                 }
-            };
-
-            // Guilherme: Aplicar mascara de CPF
-            ((AbstractDocument) txtcpf.getDocument()).setDocumentFilter(new MascaraCPF());
-            txtcpf.getActionMap().put("invalid-edit", silenciador);
-
-            //Guilherme: Aplica CEP (usando o que passei anteriormente)
-            ((AbstractDocument) txtBuscaCep.getDocument()).setDocumentFilter(new MascaraCEP());
-            txtBuscaCep.getActionMap().put("invalid-edit", silenciador);
-
-            btnCep.addActionListener(new java.awt.event.ActionListener() {
-                @Override
-                public void actionPerformed(java.awt.event.ActionEvent evt) {
-                    buscarCep();
-                }
             });
-
-            //2026-12-08 Guilherme: Gancho centralizado para configurar a seleção da foto de perfil do paciente
-            configurarSelecaoFoto(fotoPerfilPacientePicker);
         }
 
-        //2026-12-08 Guilherme: Ponto de extensão para implementar a seleção e o carregamento da imagem de perfil no cadastro
-        protected void configurarSelecaoFoto(com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker picker) {
-        }
+        ((AbstractDocument) txtEmail.getDocument()).setDocumentFilter(new FiltroEmail());
 
-        @SuppressWarnings("unchecked")
+        // Silenciador de sons CEP, CPF e CNPJ
+        javax.swing.Action silenciador = new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+            }
+        };
+
+        // Guilherme: Aplicar mascara de CPF
+        ((AbstractDocument) txtcpf.getDocument()).setDocumentFilter(new MascaraCPF());
+        txtcpf.getActionMap().put("invalid-edit", silenciador);
+
+        //Guilherme: Aplica CEP (usando o que passei anteriormente)
+        ((AbstractDocument) txtBuscaCep.getDocument()).setDocumentFilter(new MascaraCEP());
+        txtBuscaCep.getActionMap().put("invalid-edit", silenciador);
+
+        btnCep.addActionListener(new java.awt.event.ActionListener() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buscarCep();
+            }
+        });
+
+        //2026-12-08 Guilherme: Gancho centralizado para configurar a seleção da foto de perfil do paciente
+        configurarSelecaoFoto(fotoPerfilPacientePicker);
+    }
+
+    //2026-12-08 Guilherme: Ponto de extensão para implementar a seleção e o carregamento da imagem de perfil no cadastro
+    protected void configurarSelecaoFoto(com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker picker) {
+    }
+
+    @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
         java.awt.GridBagConstraints gridBagConstraints;
@@ -670,6 +711,16 @@ import java.net.URL;
 
         jPanel9.setOpaque(false);
 
+        fotoPerfilPacientePicker.addAncestorListener(new javax.swing.event.AncestorListener() {
+            public void ancestorAdded(javax.swing.event.AncestorEvent evt) {
+                fotoPerfilPacientePickerAncestorAdded(evt);
+            }
+            public void ancestorMoved(javax.swing.event.AncestorEvent evt) {
+            }
+            public void ancestorRemoved(javax.swing.event.AncestorEvent evt) {
+            }
+        });
+
         jSeparatorFotoPerfil.setOrientation(javax.swing.SwingConstants.VERTICAL);
 
         jLabel3.setFont(new java.awt.Font("Arial", 0, 16)); // NOI18N
@@ -1122,7 +1173,7 @@ import java.net.URL;
         }
     }
 
-    private void limparTelaCadastroPaciente() {
+    private void limparTelaCadastroPaciente() throws IOException {
         txtId.setText("");
         txtNome.setText("");
         txtcpf.setText("");
@@ -1141,6 +1192,9 @@ import java.net.URL;
         cbEstadosSigla.setSelectedItem(EstadosBrasileiros.SP);
         txtProfissao.setText("");
         txtIdade.setText("");
+        //2026-12-15 Juliano: Limpando foto do perfil do paciente
+        arquivoSelecionado = null;
+        fotoPerfilPacientePicker.limparImagem();
 
     }
 
@@ -1163,6 +1217,26 @@ import java.net.URL;
         EstadosBrasileiros estadoSelecionado = (EstadosBrasileiros) cbEstadosSigla.getSelectedItem();
         paciente.setSexo(sexoSelecionado);
         paciente.setEstado(estadoSelecionado);
+
+        //2026-12-15 Juliano: Salvando as fotos de perfil do paciente diretamente no banco
+        if (arquivoSelecionado != null) {
+
+            try {
+
+                byte[] imagem = Files.readAllBytes(arquivoSelecionado.toPath());
+
+                paciente.setFotoPerfil(imagem);
+
+            } catch (IOException ex) {
+
+                System.getLogger(AdicionarDocumentoPacienteView.class.getName())
+                        .log(System.Logger.Level.ERROR, (String) null, ex);
+
+            }
+
+        } else {
+            paciente.setFotoPerfil(null);
+        }
 
         //2026-01-20 Juliano: após pegar o tipo de cliente é hora de definir o valor do atributo para objeto cliente
         paciente.setCpf(txtcpf.getText());
@@ -1258,14 +1332,22 @@ import java.net.URL;
 
         if (pacienteEditar.getId() == null) {
             pacientejpa.CadastrarCliente(pacienteEditar);
-            limparTelaCadastroPaciente();
+            try {
+                limparTelaCadastroPaciente();
+            } catch (IOException ex) {
+                System.getLogger(PacienteView.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
             JOptionPane.showMessageDialog(this, "Paciente cadastrado com sucesso!");
             System.out.println("Paciente cadastrado com sucesso!");
             System.out.println("Paciente cadastrado com id ->" + pacienteEditar.getId());
 
         } else {
             pacientejpa.atualizarPaciente(pacienteEditar);
-            limparTelaCadastroPaciente();
+            try {
+                limparTelaCadastroPaciente();
+            } catch (IOException ex) {
+                System.getLogger(PacienteView.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
             JOptionPane.showMessageDialog(this, "Paciente Atualizado com sucesso!!");
             System.out.println("Paciente com id -> " + pacienteEditar.getId() + "atualizado.");
             abasCadastrarClientes.setSelectedIndex(1); //2025-12-09 juliano, caso  for uma edição e o id exista ele vai retornar para a página de listagem dos clientes
@@ -1485,8 +1567,8 @@ import java.net.URL;
                 "" // WhatsApp
             });
         }
-    
-    
+
+
     }//GEN-LAST:event_tblPacientesAncestorAdded
 
     private void txtIdActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtIdActionPerformed
@@ -1710,6 +1792,21 @@ import java.net.URL;
     private void txtTelefoneComercial1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTelefoneComercial1ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtTelefoneComercial1ActionPerformed
+
+    private void fotoPerfilPacientePickerAncestorAdded(javax.swing.event.AncestorEvent evt) {//GEN-FIRST:event_fotoPerfilPacientePickerAncestorAdded
+        /*
+        JFileChooser fileChooser = new JFileChooser();
+
+        int resultado = fileChooser.showOpenDialog(this);
+
+        if (resultado == JFileChooser.APPROVE_OPTION) {
+
+            arquivoSelecionado = fileChooser.getSelectedFile();
+
+        }
+        
+         */
+    }//GEN-LAST:event_fotoPerfilPacientePickerAncestorAdded
 
     public class MascaraData extends DocumentFilter {
 
@@ -2235,8 +2332,9 @@ import java.net.URL;
     }
 
     /**
-     * Retorna o componente visual de seleção/exibição da foto de perfil do paciente
-     * para facilitar a implementação futura do carregamento e salvamento da imagem.
+     * Retorna o componente visual de seleção/exibição da foto de perfil do
+     * paciente para facilitar a implementação futura do carregamento e
+     * salvamento da imagem.
      */
     public com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker getFotoPerfilPacientePicker() {
         return fotoPerfilPacientePicker;
@@ -2256,6 +2354,7 @@ import java.net.URL;
     private javax.swing.JComboBox<Sexo> cbSexo;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container1;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container2;
+    private com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker fotoPerfilPacientePicker;
     private javax.swing.JButton jButton1;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
@@ -2300,6 +2399,7 @@ import java.net.URL;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
+    private javax.swing.JSeparator jSeparatorFotoPerfil;
     private javax.swing.JTable tblPacientes;
     private javax.swing.JTextField txtBairro;
     private javax.swing.JTextField txtBuscaCep;
@@ -2319,7 +2419,5 @@ import java.net.URL;
     private javax.swing.JTextField txtTelefoneComercial1;
     private javax.swing.JTextField txtTelefoneFixo;
     private javax.swing.JTextField txtcpf;
-    private com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker fotoPerfilPacientePicker;
-    private javax.swing.JSeparator jSeparatorFotoPerfil;
     // End of variables declaration//GEN-END:variables
 }

@@ -754,6 +754,9 @@
                       </Layout>
                       <SubComponents>
                         <Component class="com.mycompany.sistemaintegramind.View.Componentes.FotoPerfilPacientePicker" name="fotoPerfilPacientePicker">
+                          <Events>
+                            <EventHandler event="ancestorAdded" listener="javax.swing.event.AncestorListener" parameters="javax.swing.event.AncestorEvent" handler="fotoPerfilPacientePickerAncestorAdded"/>
+                          </Events>
                         </Component>
                         <Component class="javax.swing.JSeparator" name="jSeparatorFotoPerfil">
                           <Properties>
