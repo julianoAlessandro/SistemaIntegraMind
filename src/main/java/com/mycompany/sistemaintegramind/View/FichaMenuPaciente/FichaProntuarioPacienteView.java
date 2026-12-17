@@ -9,6 +9,7 @@ import com.mycompany.sistemaintegramind.Model.dao.impl.AgendamentoJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.AudioEvolucaoClinicaJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.EvolucaoClinicaJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.InativarNotaClinicaJPA;
+import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.RetificarNotaClinicaJPA;
 import com.mycompany.sistemaintegramind.Model.entidades.Agendamento;
 import com.mycompany.sistemaintegramind.Model.entidades.AudioEvolucaoClinica;
@@ -18,6 +19,7 @@ import com.mycompany.sistemaintegramind.Model.entidades.EvolucaoClinica;
 import com.mycompany.sistemaintegramind.Model.entidades.InativarNotaClinica;
 import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import com.mycompany.sistemaintegramind.Model.entidades.RetificarNotaClinica;
+import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
 import com.mycompany.sistemaintegramind.util.Utilitarios.GravadorAudio;
 import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.FichaProntuarioDesignUtil;
 import java.awt.Desktop;
@@ -56,7 +58,16 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     public FichaProntuarioPacienteView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        //2026-12-15 Juliano: Definindo paciente selecionado no cabeçalho
         seletorPacienteHeader.setPacienteSelecionado(this.paciente);
+
+        //2026-12-15 Juliano: Carregando pacientes ativos na lista suspensa
+        PacienteJPA pacienteJPA = new PacienteJPA();
+
+        //2026-12-15 Juliano: Listando todos os pacientes na lista suspensa
+        seletorPacienteHeader.setListaPacientes(pacienteJPA.listarPacientes());
+
+        //seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         aplicarDesignTela();
         txtPesquisarNotaClinicaPelaEvolucao.putClientProperty("JTextField.placeholderText", "Pesquisar...");
         //2026-10-29 Juliano: Campos apenas para  visualização
@@ -72,17 +83,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         //2026-10-02 Juliano: Organização dos futuros cards que serão adicionados
         pnlListaEvolucoes.setLayout(new BoxLayout(pnlListaEvolucoes, BoxLayout.Y_AXIS));
 
-        if (paciente != null && paciente.getId() != null) {
-            EvolucaoClinicaJPA evolucaoJPA = new EvolucaoClinicaJPA();
-
-            List<EvolucaoClinica> evolucoes = evolucaoJPA.listarEvolucoesPorPaciente(paciente.getId());
-
-            for (EvolucaoClinica evolucao : evolucoes) {
-
-                pnlListaEvolucoes.add(listarHistoricoEvolucaoClinicaPaciente(evolucao)
-                );
-            }
-        }
+        carregarProntuarioPaciente(paciente);
 
         pnlListaEvolucoes.revalidate();
         pnlListaEvolucoes.repaint();
@@ -192,7 +193,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             }
         });
     }
-
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -1015,13 +1015,45 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         pnlListaEvolucoes.repaint();
     }
 
+    
+    private void carregarProntuarioPaciente(Paciente paciente) {
+
+        //2026-12-16 Juliano: Limpando o histórico do paciente anterior
+        pnlListaEvolucoes.removeAll();
+
+        if (paciente != null && paciente.getId() != null) {
+
+            EvolucaoClinicaJPA evolucaoJPA = new EvolucaoClinicaJPA();
+
+            List<EvolucaoClinica> evolucoes
+                    = evolucaoJPA.listarEvolucoesPorPaciente(paciente.getId());
+
+            for (EvolucaoClinica evolucao : evolucoes) {
+
+                pnlListaEvolucoes.add(
+                        listarHistoricoEvolucaoClinicaPaciente(evolucao)
+                );
+            }
+        }
+
+        //2026-12-16 Juliano: Atualizando visualmente o painel
+        pnlListaEvolucoes.revalidate();
+        pnlListaEvolucoes.repaint();
+    }
+
+    //2026-12-16 Juliano: Atualizando prontuario Paciente
+    public void atualizarProntuarioPorPaciente(Paciente novoPaciente) {
+
+        this.paciente = novoPaciente;
+        //2026-12-16 Juliano: Atualizando cabeçalho
+        AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
 
 
+        carregarProntuarioPaciente(novoPaciente);
 
-    /**
-     * Retorna o componente seletor de paciente do cabeçalho para integração
-     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
-     */
+    }
+
+
     public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
         return seletorPacienteHeader;
     }

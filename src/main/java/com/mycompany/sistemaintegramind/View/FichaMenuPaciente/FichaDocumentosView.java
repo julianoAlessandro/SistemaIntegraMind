@@ -7,6 +7,7 @@ package com.mycompany.sistemaintegramind.View.FichaMenuPaciente;
 import com.mycompany.sistemaintegramind.Model.dao.FichaDocumentosFiltro;
 import com.mycompany.sistemaintegramind.Model.dao.impl.DocumentoJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.EvolucaoClinicaJPA;
+import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
 import com.mycompany.sistemaintegramind.Model.entidades.Agendamento;
 import com.mycompany.sistemaintegramind.Model.entidades.Documento;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.StatusPacienteAgendamentoDocumento;
@@ -33,6 +34,7 @@ import java.awt.Image;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader;
+import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
 import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.FichaDocumentosDesignUtil;
 import static javax.swing.JOptionPane.YES_NO_OPTION;
 
@@ -46,6 +48,16 @@ public class FichaDocumentosView extends javax.swing.JPanel {
     public FichaDocumentosView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+
+        //2026-12-15 Juliano: Definindo paciente selecionado no cabeçalho
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
+
+        //2026-12-15 Juliano: Carregando pacientes ativos na lista suspensa
+        PacienteJPA pacienteJPA = new PacienteJPA();
+
+        //2026-12-15 Juliano: Listando todos os pacientes na lista suspensa
+        seletorPacienteHeader.setListaPacientes(pacienteJPA.listarPacientes());
+
         FichaDocumentosDesignUtil.aplicarDesignTela(
                 this,
                 jLabel2,
@@ -216,8 +228,8 @@ public class FichaDocumentosView extends javax.swing.JPanel {
 
     private void btnLimparPesquisaDocumentosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimparPesquisaDocumentosActionPerformed
         txtPesquisarDocumentos.setText("");
-        atualizarListaDeDocumentos();
-        
+        atualizarListaDeDocumentos(paciente);
+
     }//GEN-LAST:event_btnLimparPesquisaDocumentosActionPerformed
 
     public JPanel carregarDocumentosDoPaciente(Documento documento) {
@@ -357,7 +369,7 @@ public class FichaDocumentosView extends javax.swing.JPanel {
                             "Sucesso",
                             JOptionPane.INFORMATION_MESSAGE
                     );
-                    atualizarListaDeDocumentos();
+                    atualizarListaDeDocumentos(paciente);
 
                 } else {
 
@@ -384,13 +396,13 @@ public class FichaDocumentosView extends javax.swing.JPanel {
     }
 
     //2026-10-09 Juliano: Atualiza a listagem dos documentos do paciente
-    public void atualizarListaDeDocumentos() {
+    public void atualizarListaDeDocumentos(Paciente novopaciente) {
 
         //2026-10-09 Juliano: Remove os cards que estão sendo exibidos, para evitar duplicatas ao recarregar a listagem
         pnlListarDocumentosPaciente.removeAll();
 
         //2026-10-09 Juliano: Buscando novamente os arquivos do paciente especifico no banco de dados
-        List<Documento> documentos = documentojpa.listarDocumentosPorPaciente(paciente);
+        List<Documento> documentos = documentojpa.listarDocumentosPorPaciente(novopaciente);
 
         //2026-10-09 Juliano: Adicionando os cards atualizados novamente na listagem
         for (Documento documento : documentos) {
@@ -418,12 +430,21 @@ public class FichaDocumentosView extends javax.swing.JPanel {
         pnlListarDocumentosPaciente.repaint();
     }
 
-    /**
-     * Retorna o componente seletor de paciente do cabeçalho para integração
-     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
-     */
     public SeletorPacienteHeader getSeletorPacienteHeader() {
         return seletorPacienteHeader;
+    }
+
+ 
+
+    //2026-12-16 Juliano: Atualizando documentos pacientes
+    public void atualizarDocumentoPorPacienteSelecionado(Paciente novoPaciente) {
+
+        this.paciente = novoPaciente;
+        //2026-12-16 Juliano: Atualizando cabeçalho
+        AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
+
+        atualizarListaDeDocumentos(novoPaciente);
+
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

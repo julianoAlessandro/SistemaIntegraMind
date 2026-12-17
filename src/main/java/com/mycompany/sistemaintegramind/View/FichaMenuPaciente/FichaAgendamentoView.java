@@ -5,6 +5,7 @@
 package com.mycompany.sistemaintegramind.View.FichaMenuPaciente;
 
 import com.mycompany.sistemaintegramind.Model.dao.impl.AgendamentoJPA;
+import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
 import com.mycompany.sistemaintegramind.Model.entidades.Agendamento;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.StatusPacienteAgendamentoDocumento;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.StatusPagamento;
@@ -12,6 +13,7 @@ import com.mycompany.sistemaintegramind.Model.entidades.GerenciadorDeCarregament
 import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import com.mycompany.sistemaintegramind.View.Componentes.TabelaEstilo;
 import com.mycompany.sistemaintegramind.View.EditarExcluirAgendamento.EditarAgendamentoView;
+import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -35,10 +37,17 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
     public FichaAgendamentoView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        //2026-12-15 Juliano: Definindo paciente selecionado no cabeçalho
         seletorPacienteHeader.setPacienteSelecionado(this.paciente);
+
+        //2026-12-15 Juliano: Carregando pacientes ativos na lista suspensa
+        PacienteJPA pacienteJPA = new PacienteJPA();
+
+        //2026-12-15 Juliano: Listando todos os pacientes na lista suspensa
+        seletorPacienteHeader.setListaPacientes(pacienteJPA.listarPacientes());
         TabelaEstilo.aplicar(tblListarAgendamentosDeUmPaciente);
-        
-         tblListarAgendamentosDeUmPaciente.addMouseListener(new MouseAdapter() {
+
+        tblListarAgendamentosDeUmPaciente.addMouseListener(new MouseAdapter() {
 
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -190,24 +199,7 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
 
 
     private void tblListarAgendamentosDeUmPacienteAncestorAdded(javax.swing.event.AncestorEvent evt) {//GEN-FIRST:event_tblListarAgendamentosDeUmPacienteAncestorAdded
-
-        //2026-10-03 Juliano: definindo os campos que estarão na minha tabela
-        modeloTabelaListarTodosAgendamentos = GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.formatarTabelaAgendamento(modeloTabelaListarTodosAgendamentos);
-
-        //2026-10-03 Juliano: Utilizando a definição criada anteriormente
-        tblListarAgendamentosDeUmPaciente.setModel(modeloTabelaListarTodosAgendamentos);
-
-        //2026-10-03 Juliano: Buscando os agendamentos
-        List<Agendamento> agendamentos = agendamentojpa.listarAgendamentosPorPacientes(paciente);
-
-        // 2026-10-03 Juliano: Limpando as linhas existentes
-        modeloTabelaListarTodosAgendamentos.setRowCount(0);
-
-        //2026-10-03 Juliano: Definindo os icones presentes na minha tabela
-        GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.configurarIconesDasColunasDaTabelaAgendamento(tblListarAgendamentosDeUmPaciente);
-
-        //2026-10-03 Juliano: Carregando os agendamentos na tabela
-        GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.carregarAgendamento(modeloTabelaListarTodosAgendamentos, agendamentos);
+       recarregarAgendamentoPorPaciente(paciente);
     }//GEN-LAST:event_tblListarAgendamentosDeUmPacienteAncestorAdded
 
     private void tblListarAgendamentosDeUmPacienteMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblListarAgendamentosDeUmPacienteMouseClicked
@@ -264,12 +256,38 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_tblListarAgendamentosDeUmPacienteMouseClicked
 
+    //2026-12-16 Juliano: Atualizando documentos pacientes
+    public void atualizarAgendamentoPorPacienteSelecionado(Paciente novoPaciente) {
 
+        this.paciente = novoPaciente;
+          //2026-12-16 Juliano: Atualizando cabeçalho
+        AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
 
-    /**
-     * Retorna o componente seletor de paciente do cabeçalho para integração
-     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
-     */
+        recarregarAgendamentoPorPaciente(novoPaciente);
+
+    }
+
+    private void recarregarAgendamentoPorPaciente(Paciente novoPaciente) {
+
+        //2026-10-03 Juliano: definindo os campos que estarão na minha tabela
+        modeloTabelaListarTodosAgendamentos = GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.formatarTabelaAgendamento(modeloTabelaListarTodosAgendamentos);
+
+        //2026-10-03 Juliano: Utilizando a definição criada anteriormente
+        tblListarAgendamentosDeUmPaciente.setModel(modeloTabelaListarTodosAgendamentos);
+
+        //2026-10-03 Juliano: Buscando os agendamentos
+        List<Agendamento> agendamentos = agendamentojpa.listarAgendamentosPorPacientes(novoPaciente);
+
+        // 2026-10-03 Juliano: Limpando as linhas existentes
+        modeloTabelaListarTodosAgendamentos.setRowCount(0);
+
+        //2026-10-03 Juliano: Definindo os icones presentes na minha tabela
+        GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.configurarIconesDasColunasDaTabelaAgendamento(tblListarAgendamentosDeUmPaciente);
+
+        //2026-10-03 Juliano: Carregando os agendamentos na tabela
+        GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.carregarAgendamento(modeloTabelaListarTodosAgendamentos, agendamentos);
+    }
+
     public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
         return seletorPacienteHeader;
     }

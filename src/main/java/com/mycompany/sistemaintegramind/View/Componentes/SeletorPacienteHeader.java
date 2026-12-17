@@ -38,13 +38,16 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /**
- * Componente visual reutilizável para o canto superior direito do cabeçalho
- * das telas de Ficha do Paciente.
+ * Componente visual reutilizável para o canto superior direito do cabeçalho das
+ * telas de Ficha do Paciente.
  *
- * <p><b>Parte visual pronta:</b> exibe o nome do paciente selecionado e, ao clicar,
- * abre sempre a lista suspensa de pacientes (mesmo quando a lista estiver vazia).</p>
+ * <p>
+ * <b>Parte visual pronta:</b> exibe o nome do paciente selecionado e, ao
+ * clicar, abre sempre a lista suspensa de pacientes (mesmo quando a lista
+ * estiver vazia).</p>
  *
- * <p><b>Como integrar a lógica (carregar lista e recarregar a tela):</b></p>
+ * <p>
+ * <b>Como integrar a lógica (carregar lista e recarregar a tela):</b></p>
  * <pre>{@code
  * // 1. Definir a lista de pacientes carregados do banco:
  * seletorPacienteHeader.setListaPacientes(listaDePacientes);
@@ -237,10 +240,14 @@ public class SeletorPacienteHeader extends JPanel {
 
             @Override
             public void mouseClicked(MouseEvent e) {
+                System.out.println("CLIQUE CAPTURADO NA LISTA!");
                 if (SwingUtilities.isLeftMouseButton(e)) {
                     int idx = listaPacientes.locationToIndex(e.getPoint());
+                    System.out.println("Índice selecionado: " + idx);
+
                     if (idx >= 0 && idx < modeloPacientes.size()) {
                         Paciente escolhido = modeloPacientes.getElementAt(idx);
+                        System.out.println("Paciente escolhido: " + escolhido.getNome());
                         selecionarPacienteDaLista(escolhido);
                     }
                 }
@@ -329,8 +336,8 @@ public class SeletorPacienteHeader extends JPanel {
     }
 
     /**
-     * Abre a lista suspensa de pacientes logo abaixo do componente,
-     * mesmo que a lista esteja vazia.
+     * Abre a lista suspensa de pacientes logo abaixo do componente, mesmo que a
+     * lista esteja vazia.
      */
     public void abrirListaPacientes() {
         if (onAbrirLista != null) {
@@ -355,20 +362,26 @@ public class SeletorPacienteHeader extends JPanel {
     }
 
     private void selecionarPacienteDaLista(Paciente escolhido) {
+        System.out.println("ENTROU EM selecionarPacienteDaLista!");
         popupLista.setVisible(false);
         if (escolhido == null) {
             return;
         }
         setPacienteSelecionado(escolhido);
+        System.out.println("Callback registrado? " + (onPacienteSelecionado != null));
         if (onPacienteSelecionado != null) {
+            System.out.println("EXECUTANDO CALLBACK!");
             onPacienteSelecionado.accept(escolhido);
+        } else {
+
+            System.out.println("CALLBACK NÃO REGISTRADO!");
+
         }
     }
 
     // =========================================================================
     // API PÚBLICA PARA INTEGRAÇÃO DA LÓGICA (CARREGAR LISTA E RECARREGAR TELA)
     // =========================================================================
-
     /**
      * Define o paciente atualmente exibido no componente.
      */
@@ -468,7 +481,8 @@ public class SeletorPacienteHeader extends JPanel {
     }
 
     /**
-     * Retorna uma cópia da lista de pacientes atualmente carregada no componente.
+     * Retorna uma cópia da lista de pacientes atualmente carregada no
+     * componente.
      */
     public List<Paciente> getListaPacientes() {
         List<Paciente> lista = new ArrayList<>();
@@ -479,30 +493,33 @@ public class SeletorPacienteHeader extends JPanel {
     }
 
     /**
-     * Registra o callback executado quando o usuário selecionar um paciente na lista.
-     * Use este método para recarregar a Ficha do Paciente com o novo paciente selecionado.
+     * Registra o callback executado quando o usuário selecionar um paciente na
+     * lista. Use este método para recarregar a Ficha do Paciente com o novo
+     * paciente selecionado.
      */
     public void setOnPacienteSelecionado(Consumer<Paciente> onPacienteSelecionado) {
         this.onPacienteSelecionado = onPacienteSelecionado;
     }
 
     /**
-     * Registra um callback opcional executado imediatamente antes de a lista suspensa abrir
-     * (útil para carregar os pacientes do banco sob demanda).
+     * Registra um callback opcional executado imediatamente antes de a lista
+     * suspensa abrir (útil para carregar os pacientes do banco sob demanda).
      */
     public void setOnAbrirLista(Runnable onAbrirLista) {
         this.onAbrirLista = onAbrirLista;
     }
 
     /**
-     * Retorna o JList interno caso seja necessário personalizar ou adicionar listeners extras.
+     * Retorna o JList interno caso seja necessário personalizar ou adicionar
+     * listeners extras.
      */
     public JList<Paciente> getListaPacientesComponente() {
         return listaPacientes;
     }
 
     /**
-     * Retorna o JPopupMenu interno caso seja necessário personalizar ou controlar o popup.
+     * Retorna o JPopupMenu interno caso seja necessário personalizar ou
+     * controlar o popup.
      */
     public JPopupMenu getPopupListaPacientes() {
         return popupLista;

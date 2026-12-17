@@ -197,7 +197,7 @@ public class AdicionarDocumentoPacienteView extends javax.swing.JPanel {
         Window janela = SwingUtilities.getWindowAncestor(this);
         janela.dispose();
         fichadocumentosview.carregarDocumentosDoPaciente(documento);
-        fichadocumentosview.atualizarListaDeDocumentos();
+        fichadocumentosview.atualizarListaDeDocumentos(paciente);
         this.getTopLevelAncestor().setVisible(false);
 
     }//GEN-LAST:event_btnSalvarActionPerformed

@@ -82,6 +82,51 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
 
     //2026-12-08 Guilherme: Gancho pronto para recarregar a Ficha do Paciente ao selecionar outro paciente no header
     public void recarregarFicha(Paciente novoPaciente) {
+        if (novoPaciente == null) {
+            return;
+        }
+
+        System.out.println("==================================");
+        System.out.println("FICHA PRINCIPAL RECEBEU NOVO PACIENTE!");
+        System.out.println("Paciente: " + novoPaciente.getNome());
+        System.out.println("ID: " + novoPaciente.getId());
+
+        //2026-12-16 Juliano: Atualizando paciente atual da ficha principal
+        this.paciente = novoPaciente;
+
+        //2026-12-17 Juliano: Atualizando o título da janela conforme o paciente selecionado
+        java.awt.Window janela = javax.swing.SwingUtilities.getWindowAncestor(this);
+
+        System.out.println("================================");
+        System.out.println("ATUALIZANDO TITULO DA FICHA");
+        System.out.println("Paciente: " + novoPaciente.getNome());
+        System.out.println("Janela encontrada: " + janela);
+
+        //2026-12-17 Juliano: Verificando se a janela é um JFrame
+        if (janela instanceof javax.swing.JFrame) {
+
+            ((javax.swing.JFrame) janela).setTitle(
+                    "Ficha do Paciente - " + novoPaciente.getNome()
+            );
+
+        //2026-12-17 Juliano: Verificando se a janela é um JDialog
+        } else if (janela instanceof javax.swing.JDialog) {
+
+            ((javax.swing.JDialog) janela).setTitle(
+                    "Ficha do Paciente - " + novoPaciente.getNome()
+            );
+
+        } else {
+            System.out.println("ERRO: Não foi possível identificar a janela da ficha!");
+        }
+        //2026-12-16 Juliano:  Atualizando informações das abas da ficha (perfil, documentos, agendamento, prontuário e anaminase) conforme a escolha do paciente
+        fichaPerfilView.atualizarPerfilPacientePorPacienteSelecionado(novoPaciente);
+        fichaDocumentosView.atualizarDocumentoPorPacienteSelecionado(novoPaciente);
+        fichaAgendamentoView.atualizarAgendamentoPorPacienteSelecionado(novoPaciente);
+        fichaProntuarioView.atualizarProntuarioPorPaciente(novoPaciente);
+
+        System.out.println("PERFIL DO PACIENTE ATUALIZADO!");
+        System.out.println("==================================");
     }
 
     private void atualizarSelecao(javax.swing.JButton botaoClicado) {

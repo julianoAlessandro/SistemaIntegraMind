@@ -123,7 +123,6 @@
         </Component>
       </SubComponents>
     </Container>
-
     <Container class="javax.swing.JScrollPane" name="jScrollPane1">
       <AuxValues>
         <AuxValue name="autoScrollPane" type="java.lang.Boolean" value="true"/>
