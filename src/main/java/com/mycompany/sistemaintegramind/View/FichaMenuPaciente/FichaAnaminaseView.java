@@ -6,6 +6,7 @@ package com.mycompany.sistemaintegramind.View.FichaMenuPaciente;
 
 import com.mycompany.sistemaintegramind.Model.dao.AnamneseDAO;
 import com.mycompany.sistemaintegramind.Model.dao.impl.AnamneseJPA;
+import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.StatusPacienteAgendamentoDocumento;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.TipoModeloAnamnese;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.TipoPerguntaAnamnese;
@@ -100,12 +101,14 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /**
- * Tela de Anamnese do Paciente com dois modos:
- * 1 - Anamnese modelos: preenchimento e criação/edição de modelos com rascunho automático por paciente.
- * 2 - Anamnese Visualização: exibida ao salvar uma anamnese ou ao abrir paciente com anamnese salva,
- *     com visualização somente leitura, botão X para sair de uma anamnese desativada e voltar à principal,
- *     data e hora de desativação na frente do nome das anamneses desativadas, e botão "Editar" (na ativa)
- *     ou "Copiar e Colar" (na desativada, colando a estrutura no Criar Personalizado).
+ * Tela de Anamnese do Paciente com dois modos: 1 - Anamnese modelos:
+ * preenchimento e criação/edição de modelos com rascunho automático por
+ * paciente. 2 - Anamnese Visualização: exibida ao salvar uma anamnese ou ao
+ * abrir paciente com anamnese salva, com visualização somente leitura, botão X
+ * para sair de uma anamnese desativada e voltar à principal, data e hora de
+ * desativação na frente do nome das anamneses desativadas, e botão "Editar" (na
+ * ativa) ou "Copiar e Colar" (na desativada, colando a estrutura no Criar
+ * Personalizado).
  *
  * @author guilh
  */
@@ -119,9 +122,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * FlowLayout responsivo que calcula a quebra automática de linha (multi-row)
-     * com base na largura disponível do container/scrollpane, evitando que perguntas
-     * ou opções ultrapassem o limite lateral da tela.
+     * FlowLayout responsivo que calcula a quebra automática de linha
+     * (multi-row) com base na largura disponível do container/scrollpane,
+     * evitando que perguntas ou opções ultrapassem o limite lateral da tela.
      */
     private static class WrapFlowLayout extends FlowLayout {
 
@@ -200,7 +203,6 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         }
     }
 
-
     private static final String PREFIXO_COMPLEMENTO = "COMPLEMENTO:";
     private static final String PREFIXO_OPCAO_MULTIPLA = "MULTIPLA:";
     private static final String PREFIXO_COLUNA = "COL:";
@@ -263,6 +265,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     private static class ItemAnamneseDesativada {
+
         private final RespostaAnamnese resposta;
 
         public ItemAnamneseDesativada(RespostaAnamnese resposta) {
@@ -350,8 +353,18 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     public FichaAnaminaseView(Paciente paciente) {
         this.paciente = paciente;
         initComponents();
+        //2026-12-15 Juliano: Definindo paciente selecionado no cabeçalho
         seletorPacienteHeader.setPacienteSelecionado(this.paciente);
-        configurarVisualizacaoInicial();
+
+        //2026-12-15 Juliano: Carregando pacientes ativos na lista suspensa
+        PacienteJPA pacienteJPA = new PacienteJPA();
+
+        //2026-12-15 Juliano: Listando todos os pacientes na lista suspensa
+        seletorPacienteHeader.setListaPacientes(pacienteJPA.listarPacientes());
+
+        
+        seletorPacienteHeader.setPacienteSelecionado(this.paciente);
+        configurarVisualizacaoInicial(); 
     }
 
     public void setPaciente(Paciente paciente) {
@@ -1647,9 +1660,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * Estado 1 (Microsoft Forms - Pré-visualização):
-     * Quando a pergunta NÃO está selecionada no construtor, ela é exibida exatamente na forma
-     * que ficará na hora do preenchimento. Ao clicar nela, entra no Estado 2 (Edição).
+     * Estado 1 (Microsoft Forms - Pré-visualização): Quando a pergunta NÃO está
+     * selecionada no construtor, ela é exibida exatamente na forma que ficará
+     * na hora do preenchimento. Ao clicar nela, entra no Estado 2 (Edição).
      */
     private JPanel criarCardPreVisualizacaoConstrutor(final int indiceZeroBased, PerguntaAnamnese p) {
         TipoPerguntaAnamnese tipo = p.getTipoPergunta() != null
@@ -1904,9 +1917,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * Estado 2 (Microsoft Forms - Edição):
-     * Quando a pergunta está selecionada no construtor, exibe o card completo de edição
-     * com destaque superior verde, seletor de tipo, reordenação (↑/↓), exclusão e edição de opções.
+     * Estado 2 (Microsoft Forms - Edição): Quando a pergunta está selecionada
+     * no construtor, exibe o card completo de edição com destaque superior
+     * verde, seletor de tipo, reordenação (↑/↓), exclusão e edição de opções.
      */
     private JPanel criarCardEditorPergunta(int indiceZeroBased, PerguntaAnamnese pergunta) {
         int numero = indiceZeroBased + 1;
@@ -2491,11 +2504,11 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * Abre a tela "Anamnese Visualização" exibindo uma anamnese salva (ativa ou desativada)
-     * em modo somente leitura:
-     * - Se ativa: oculta o botão X e exibe o botão "Editar".
-     * - Se desativada: exibe o botão X (para voltar à anamnese principal), exibe a data/hora de desativação
-     *   na frente do nome e altera o botão para "Copiar e Colar".
+     * Abre a tela "Anamnese Visualização" exibindo uma anamnese salva (ativa ou
+     * desativada) em modo somente leitura: - Se ativa: oculta o botão X e exibe
+     * o botão "Editar". - Se desativada: exibe o botão X (para voltar à
+     * anamnese principal), exibe a data/hora de desativação na frente do nome e
+     * altera o botão para "Copiar e Colar".
      */
     private void abrirVisualizacaoResposta(RespostaAnamnese resposta) {
         if (resposta == null) {
@@ -2722,7 +2735,6 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 || enunciadoNorm.contains("os_pais_j_tiveram")
                 || enunciadoNorm.contains("atendimento_especializado");
     }
-
 
     private String formatarEnunciadoResponsivoHtml(String texto) {
         if (texto == null) {
@@ -4132,10 +4144,12 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * Estrutura de dados para exportação formatada como documento clínico oficial de Anamnese
-     * (baseado no modelo oficial "ANAMNESE INFANTIL E ADOLESCENTE.docx").
+     * Estrutura de dados para exportação formatada como documento clínico
+     * oficial de Anamnese (baseado no modelo oficial "ANAMNESE INFANTIL E
+     * ADOLESCENTE.docx").
      */
     private static class ParRotuloValor {
+
         final String rotulo;
         final String valor;
 
@@ -4146,6 +4160,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     private static class OpcaoMarcadaRelatorio {
+
         final String texto;
         final boolean marcada;
         final boolean caixaSelecao;
@@ -4158,6 +4173,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     private static class ItemRelatorioAnamnese {
+
         final TipoPerguntaAnamnese tipo;
         final String enunciado;
         final List<OpcaoMarcadaRelatorio> opcoes = new ArrayList<>();
@@ -4175,6 +4191,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     private static class RelatorioOficialAnamnese {
+
         String titulo = "ANAMNESE";
         String nomePaciente = "Não informado";
         String dataAbertura = "";
@@ -4348,7 +4365,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         sb.append("  ").append(rel.titulo.toUpperCase()).append("\n");
         sb.append("================================================================================\n");
         sb.append("Paciente: ").append(rel.nomePaciente)
-          .append("   |   Data de abertura: ").append(rel.dataAbertura).append("\n");
+                .append("   |   Data de abertura: ").append(rel.dataAbertura).append("\n");
         sb.append("Situação: ").append(rel.statusDocumento).append("\n");
         sb.append("--------------------------------------------------------------------------------\n");
 
@@ -4451,46 +4468,46 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     private void exportarParaDoc(File destino, RelatorioOficialAnamnese rel) throws Exception {
         StringBuilder html = new StringBuilder();
         html.append("<html xmlns:o='urn:schemas-microsoft-com:office:office' ")
-            .append("xmlns:w='urn:schemas-microsoft-com:office:word' ")
-            .append("xmlns='http://www.w3.org/TR/REC-html40'>")
-            .append("<head><meta charset='utf-8'><title>").append(escaparXml(rel.titulo)).append("</title>")
-            .append("<style>")
-            .append("@page { size: 21cm 29.7cm; margin: 1.8cm 1.8cm 1.8cm 1.8cm; }")
-            .append("body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #1a202c; line-height: 1.38; }")
-            .append(".top-bar { width: 100%; border-bottom: 2px solid #0d5241; padding-bottom: 6px; margin-bottom: 10px; }")
-            .append(".brand { font-size: 9pt; font-weight: bold; color: #1f7a44; letter-spacing: 0.8px; text-transform: uppercase; }")
-            .append(".open-date { font-size: 10pt; font-weight: bold; color: #2d3748; text-align: right; }")
-            .append(".doc-title { text-align: center; font-size: 16pt; font-weight: bold; color: #0d5241; margin: 8px 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }")
-            .append(".meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; background-color: #f8fbf9; border: 1px solid #cbd5e0; }")
-            .append(".meta-table td { padding: 6px 10px; font-size: 10pt; border: 1px solid #cbd5e0; }")
-            .append(".section-banner { background-color: #e6f4ec; color: #0d5241; border-left: 4px solid #1f7a44; padding: 6px 10px; font-size: 12pt; font-weight: bold; margin-top: 16px; margin-bottom: 10px; }")
-            .append(".q-row { margin-top: 6px; margin-bottom: 7px; padding-bottom: 3px; border-bottom: 1px dotted #e2e8f0; }")
-            .append(".q-label { font-weight: bold; color: #1a202c; }")
-            .append(".opt-on { font-weight: bold; color: #0d5241; margin-right: 14px; white-space: nowrap; }")
-            .append(".opt-off { color: #4a5568; margin-right: 14px; white-space: nowrap; }")
-            .append(".field-label { font-weight: bold; color: #2d3748; }")
-            .append(".field-val { border-bottom: 1px solid #2d3748; padding: 0 6px; font-weight: bold; color: #0d5241; margin-right: 16px; }")
-            .append(".field-empty { color: #718096; margin-right: 16px; }")
-            .append(".free-box { margin-top: 4px; padding: 6px 10px; border: 1px solid #cbd5e0; background-color: #fcfdfd; min-height: 24px; white-space: pre-wrap; }")
-            .append(".grid-table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; }")
-            .append(".grid-table th { background-color: #e6f4ec; color: #0d5241; font-weight: bold; font-size: 10pt; border: 1px solid #a0aec0; padding: 5px 8px; text-align: center; }")
-            .append(".grid-table td { border: 1px solid #a0aec0; padding: 5px 8px; font-size: 10pt; text-align: center; }")
-            .append(".grid-table td.row-hdr { background-color: #f4f9f6; font-weight: bold; text-align: left; color: #1a202c; }")
-            .append(".sig-block { margin-top: 34px; width: 100%; }")
-            .append("</style></head><body>");
+                .append("xmlns:w='urn:schemas-microsoft-com:office:word' ")
+                .append("xmlns='http://www.w3.org/TR/REC-html40'>")
+                .append("<head><meta charset='utf-8'><title>").append(escaparXml(rel.titulo)).append("</title>")
+                .append("<style>")
+                .append("@page { size: 21cm 29.7cm; margin: 1.8cm 1.8cm 1.8cm 1.8cm; }")
+                .append("body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #1a202c; line-height: 1.38; }")
+                .append(".top-bar { width: 100%; border-bottom: 2px solid #0d5241; padding-bottom: 6px; margin-bottom: 10px; }")
+                .append(".brand { font-size: 9pt; font-weight: bold; color: #1f7a44; letter-spacing: 0.8px; text-transform: uppercase; }")
+                .append(".open-date { font-size: 10pt; font-weight: bold; color: #2d3748; text-align: right; }")
+                .append(".doc-title { text-align: center; font-size: 16pt; font-weight: bold; color: #0d5241; margin: 8px 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }")
+                .append(".meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; background-color: #f8fbf9; border: 1px solid #cbd5e0; }")
+                .append(".meta-table td { padding: 6px 10px; font-size: 10pt; border: 1px solid #cbd5e0; }")
+                .append(".section-banner { background-color: #e6f4ec; color: #0d5241; border-left: 4px solid #1f7a44; padding: 6px 10px; font-size: 12pt; font-weight: bold; margin-top: 16px; margin-bottom: 10px; }")
+                .append(".q-row { margin-top: 6px; margin-bottom: 7px; padding-bottom: 3px; border-bottom: 1px dotted #e2e8f0; }")
+                .append(".q-label { font-weight: bold; color: #1a202c; }")
+                .append(".opt-on { font-weight: bold; color: #0d5241; margin-right: 14px; white-space: nowrap; }")
+                .append(".opt-off { color: #4a5568; margin-right: 14px; white-space: nowrap; }")
+                .append(".field-label { font-weight: bold; color: #2d3748; }")
+                .append(".field-val { border-bottom: 1px solid #2d3748; padding: 0 6px; font-weight: bold; color: #0d5241; margin-right: 16px; }")
+                .append(".field-empty { color: #718096; margin-right: 16px; }")
+                .append(".free-box { margin-top: 4px; padding: 6px 10px; border: 1px solid #cbd5e0; background-color: #fcfdfd; min-height: 24px; white-space: pre-wrap; }")
+                .append(".grid-table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; }")
+                .append(".grid-table th { background-color: #e6f4ec; color: #0d5241; font-weight: bold; font-size: 10pt; border: 1px solid #a0aec0; padding: 5px 8px; text-align: center; }")
+                .append(".grid-table td { border: 1px solid #a0aec0; padding: 5px 8px; font-size: 10pt; text-align: center; }")
+                .append(".grid-table td.row-hdr { background-color: #f4f9f6; font-weight: bold; text-align: left; color: #1a202c; }")
+                .append(".sig-block { margin-top: 34px; width: 100%; }")
+                .append("</style></head><body>");
 
         html.append("<table class='top-bar' border='0' cellspacing='0' cellpadding='0'><tr>")
-            .append("<td class='brand'>SISTEMA INTEGRAMIND &bull; FICHA CLÍNICA DE ANAMNESE</td>")
-            .append("<td class='open-date'>Data de abertura: <u>&nbsp;&nbsp;")
-            .append(escaparXml(rel.dataAbertura))
-            .append("&nbsp;&nbsp;</u></td></tr></table>");
+                .append("<td class='brand'>SISTEMA INTEGRAMIND &bull; FICHA CLÍNICA DE ANAMNESE</td>")
+                .append("<td class='open-date'>Data de abertura: <u>&nbsp;&nbsp;")
+                .append(escaparXml(rel.dataAbertura))
+                .append("&nbsp;&nbsp;</u></td></tr></table>");
 
         html.append("<div class='doc-title'>").append(escaparXml(rel.titulo)).append("</div>");
 
         html.append("<table class='meta-table'><tr>")
-            .append("<td><b>Paciente:</b> ").append(escaparXml(rel.nomePaciente)).append("</td>")
-            .append("<td><b>Situação:</b> ").append(escaparXml(rel.statusDocumento)).append("</td>")
-            .append("</tr></table>");
+                .append("<td><b>Paciente:</b> ").append(escaparXml(rel.nomePaciente)).append("</td>")
+                .append("<td><b>Situação:</b> ").append(escaparXml(rel.statusDocumento)).append("</td>")
+                .append("</tr></table>");
 
         for (ItemRelatorioAnamnese item : rel.itens) {
             if (item.tipo == TipoPerguntaAnamnese.SECAO_TITULO) {
@@ -4500,27 +4517,27 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
             if (item.tipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA || item.tipo == TipoPerguntaAnamnese.CAIXA_SELECAO) {
                 html.append("<div class='q-row'><span class='q-label'>")
-                    .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                    .append("</span>&nbsp;&nbsp;");
+                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                        .append("</span>&nbsp;&nbsp;");
                 for (OpcaoMarcadaRelatorio op : item.opcoes) {
                     String mark = op.caixaSelecao
                             ? (op.marcada ? "[ X ] " : "[ &nbsp; ] ")
                             : (op.marcada ? "( X ) " : "( &nbsp; ) ");
                     html.append("<span class='").append(op.marcada ? "opt-on" : "opt-off").append("'>")
-                        .append(mark).append(escaparXml(op.texto)).append("</span>");
+                            .append(mark).append(escaparXml(op.texto)).append("</span>");
                 }
                 html.append("</div>");
             } else if (item.tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
                 html.append("<div class='q-row'>");
                 if (!enunciadoRedundanteComCampoUnico(item)) {
                     html.append("<span class='q-label'>")
-                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                        .append("</span>&nbsp;&nbsp;");
+                            .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                            .append("</span>&nbsp;&nbsp;");
                 }
                 for (ParRotuloValor c : item.campos) {
                     html.append("<span class='field-label'>")
-                        .append(escaparXml(formatarRotuloCampoRelatorio(c.rotulo)))
-                        .append("</span> ");
+                            .append(escaparXml(formatarRotuloCampoRelatorio(c.rotulo)))
+                            .append("</span> ");
                     if (!c.valor.isEmpty()) {
                         html.append("<span class='field-val'>").append(escaparXml(c.valor)).append("</span>");
                     } else {
@@ -4530,19 +4547,19 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 html.append("</div>");
             } else if (item.tipo == TipoPerguntaAnamnese.ESCOLHA_COM_COMPLEMENTO) {
                 html.append("<div class='q-row'><span class='q-label'>")
-                    .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                    .append("</span>&nbsp;&nbsp;");
+                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                        .append("</span>&nbsp;&nbsp;");
                 for (OpcaoMarcadaRelatorio op : item.opcoes) {
                     String mark = op.caixaSelecao
                             ? (op.marcada ? "[ X ] " : "[ &nbsp; ] ")
                             : (op.marcada ? "( X ) " : "( &nbsp; ) ");
                     html.append("<span class='").append(op.marcada ? "opt-on" : "opt-off").append("'>")
-                        .append(mark).append(escaparXml(op.texto)).append("</span>");
+                            .append(mark).append(escaparXml(op.texto)).append("</span>");
                 }
                 for (ParRotuloValor c : item.campos) {
                     html.append("&nbsp;<span class='field-label'>")
-                        .append(escaparXml(formatarRotuloCampoRelatorio(c.rotulo)))
-                        .append("</span> ");
+                            .append(escaparXml(formatarRotuloCampoRelatorio(c.rotulo)))
+                            .append("</span> ");
                     if (!c.valor.isEmpty()) {
                         html.append("<span class='field-val'>").append(escaparXml(c.valor)).append("</span>");
                     } else {
@@ -4552,8 +4569,8 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 html.append("</div>");
             } else if (item.tipo == TipoPerguntaAnamnese.GRADE_DISPONIBILIDADE) {
                 html.append("<div class='q-row'><div class='q-label'>")
-                    .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                    .append("</div><table class='grid-table'><tr><th>Dia da semana</th>");
+                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                        .append("</div><table class='grid-table'><tr><th>Dia da semana</th>");
                 for (String col : item.colunasGrade) {
                     html.append("<th>").append(escaparXml(col)).append("</th>");
                 }
@@ -4569,20 +4586,20 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 html.append("</table></div>");
             } else if (item.tipo == TipoPerguntaAnamnese.ESTRELAS) {
                 html.append("<div class='q-row'><span class='q-label'>")
-                    .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                    .append("</span>&nbsp;&nbsp;<span class='opt-on'>");
+                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                        .append("</span>&nbsp;&nbsp;<span class='opt-on'>");
                 for (int s = 1; s <= 5; s++) {
                     html.append(s <= item.estrelas ? "&#9733; " : "&#9734; ");
                 }
                 html.append("(").append(item.estrelas > 0 ? (item.estrelas + " de 5") : "Não avaliado").append(")</span></div>");
             } else {
                 html.append("<div class='q-row'><div class='q-label'>")
-                    .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
-                    .append("</div>");
+                        .append(escaparXml(formatarRotuloCampoRelatorio(item.enunciado)))
+                        .append("</div>");
                 if (item.textoLivre != null && !item.textoLivre.isEmpty()) {
                     html.append("<div class='free-box'>")
-                        .append(escaparXml(item.textoLivre).replace("\n", "<br/>"))
-                        .append("</div>");
+                            .append(escaparXml(item.textoLivre).replace("\n", "<br/>"))
+                            .append("</div>");
                 } else {
                     html.append("<div class='field-empty' style='margin-top:4px;'>________________________________________________________________________________________</div>");
                 }
@@ -4591,11 +4608,11 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         }
 
         html.append("<table class='sig-block' border='0'><tr>")
-            .append("<td style='width:40%; font-size:10pt;'>Data: ").append(escaparXml(rel.dataAbertura)).append("</td>")
-            .append("<td style='width:60%; text-align:center; font-size:10pt;'>")
-            .append("_______________________________________________________<br/>")
-            .append("<b>Responsável pela anamnese</b></td>")
-            .append("</tr></table>");
+                .append("<td style='width:40%; font-size:10pt;'>Data: ").append(escaparXml(rel.dataAbertura)).append("</td>")
+                .append("<td style='width:60%; text-align:center; font-size:10pt;'>")
+                .append("_______________________________________________________<br/>")
+                .append("<b>Responsável pela anamnese</b></td>")
+                .append("</tr></table>");
 
         html.append("</body></html>");
 
@@ -4619,8 +4636,8 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         r.append("<w:sz w:val=\"").append(tamanhoMeioPonto).append("\"/>");
         r.append("<w:szCs w:val=\"").append(tamanhoMeioPonto).append("\"/>");
         r.append("</w:rPr><w:t xml:space=\"preserve\">")
-         .append(escaparXml(texto))
-         .append("</w:t></w:r>");
+                .append(escaparXml(texto))
+                .append("</w:t></w:r>");
         return r.toString();
     }
 
@@ -4639,55 +4656,55 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
         StringBuilder body = new StringBuilder();
         body.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
-            .append("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">")
-            .append("<w:body>");
+                .append("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">")
+                .append("<w:body>");
 
         // Cabeçalho com Data de abertura alinhada à direita (idêntico ao modelo oficial)
         body.append("<w:p><w:pPr><w:jc w:val=\"right\"/><w:spacing w:after=\"60\"/></w:pPr>")
-            .append(criarRunDocx("Data de abertura: ", true, false, "2D3748", 21))
-            .append(criarRunDocx("  " + rel.dataAbertura + "  ", true, true, "0D5241", 21))
-            .append("</w:p>");
+                .append(criarRunDocx("Data de abertura: ", true, false, "2D3748", 21))
+                .append(criarRunDocx("  " + rel.dataAbertura + "  ", true, true, "0D5241", 21))
+                .append("</w:p>");
 
         // Título centralizado oficial da Anamnese
         body.append("<w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"140\"/>")
-            .append("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"4\" w:color=\"1F7A44\"/></w:pBdr></w:pPr>")
-            .append(criarRunDocx(rel.titulo.toUpperCase(), true, false, "0D5241", 30))
-            .append("</w:p>");
+                .append("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"4\" w:color=\"1F7A44\"/></w:pBdr></w:pPr>")
+                .append(criarRunDocx(rel.titulo.toUpperCase(), true, false, "0D5241", 30))
+                .append("</w:p>");
 
         // Quadro resumo do Paciente e Situação da Anamnese
         body.append("<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/>")
-            .append("<w:tblBorders>")
-            .append("<w:top w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("<w:left w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("<w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("<w:right w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("<w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("<w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"CBD5E0\"/>")
-            .append("</w:tblBorders></w:tblPr><w:tr>")
-            .append("<w:tc><w:tcPr><w:tcW w:w=\"2700\" w:type=\"pct\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F8FBF9\"/></w:tcPr>")
-            .append("<w:p><w:pPr><w:spacing w:before=\"60\" w:after=\"60\"/></w:pPr>")
-            .append(criarRunDocx("Paciente: ", true, false, "1A202C", 20))
-            .append(criarRunDocx(rel.nomePaciente, false, false, "1A202C", 20))
-            .append("</w:p></w:tc>")
-            .append("<w:tc><w:tcPr><w:tcW w:w=\"2300\" w:type=\"pct\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F8FBF9\"/></w:tcPr>")
-            .append("<w:p><w:pPr><w:spacing w:before=\"60\" w:after=\"60\"/></w:pPr>")
-            .append(criarRunDocx("Situação: ", true, false, "1A202C", 20))
-            .append(criarRunDocx(rel.statusDocumento, true, false, rel.desativada ? "9B2C2C" : "0D5241", 20))
-            .append("</w:p></w:tc></w:tr></w:tbl>");
+                .append("<w:tblBorders>")
+                .append("<w:top w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("<w:left w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("<w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("<w:right w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("<w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("<w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"CBD5E0\"/>")
+                .append("</w:tblBorders></w:tblPr><w:tr>")
+                .append("<w:tc><w:tcPr><w:tcW w:w=\"2700\" w:type=\"pct\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F8FBF9\"/></w:tcPr>")
+                .append("<w:p><w:pPr><w:spacing w:before=\"60\" w:after=\"60\"/></w:pPr>")
+                .append(criarRunDocx("Paciente: ", true, false, "1A202C", 20))
+                .append(criarRunDocx(rel.nomePaciente, false, false, "1A202C", 20))
+                .append("</w:p></w:tc>")
+                .append("<w:tc><w:tcPr><w:tcW w:w=\"2300\" w:type=\"pct\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F8FBF9\"/></w:tcPr>")
+                .append("<w:p><w:pPr><w:spacing w:before=\"60\" w:after=\"60\"/></w:pPr>")
+                .append(criarRunDocx("Situação: ", true, false, "1A202C", 20))
+                .append(criarRunDocx(rel.statusDocumento, true, false, rel.desativada ? "9B2C2C" : "0D5241", 20))
+                .append("</w:p></w:tc></w:tr></w:tbl>");
 
         for (ItemRelatorioAnamnese item : rel.itens) {
             if (item.tipo == TipoPerguntaAnamnese.SECAO_TITULO) {
                 body.append("<w:p><w:pPr><w:spacing w:before=\"220\" w:after=\"100\"/>")
-                    .append("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E6F4EC\"/>")
-                    .append("<w:pBdr><w:left w:val=\"single\" w:sz=\"24\" w:space=\"6\" w:color=\"1F7A44\"/></w:pBdr></w:pPr>")
-                    .append(criarRunDocx(" " + item.enunciado, true, false, "0D5241", 24))
-                    .append("</w:p>");
+                        .append("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E6F4EC\"/>")
+                        .append("<w:pBdr><w:left w:val=\"single\" w:sz=\"24\" w:space=\"6\" w:color=\"1F7A44\"/></w:pBdr></w:pPr>")
+                        .append(criarRunDocx(" " + item.enunciado, true, false, "0D5241", 24))
+                        .append("</w:p>");
                 continue;
             }
 
             if (item.tipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA || item.tipo == TipoPerguntaAnamnese.CAIXA_SELECAO) {
                 body.append("<w:p><w:pPr><w:spacing w:before=\"70\" w:after=\"70\"/></w:pPr>")
-                    .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21));
+                        .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21));
                 for (OpcaoMarcadaRelatorio op : item.opcoes) {
                     String mark = op.caixaSelecao
                             ? (op.marcada ? "[ X ] " : "[   ] ")
@@ -4715,7 +4732,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 body.append("</w:p>");
             } else if (item.tipo == TipoPerguntaAnamnese.ESCOLHA_COM_COMPLEMENTO) {
                 body.append("<w:p><w:pPr><w:spacing w:before=\"70\" w:after=\"70\"/></w:pPr>")
-                    .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21));
+                        .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21));
                 for (OpcaoMarcadaRelatorio op : item.opcoes) {
                     String mark = op.caixaSelecao
                             ? (op.marcada ? "[ X ] " : "[   ] ")
@@ -4733,41 +4750,41 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 body.append("</w:p>");
             } else if (item.tipo == TipoPerguntaAnamnese.GRADE_DISPONIBILIDADE) {
                 body.append("<w:p><w:pPr><w:spacing w:before=\"90\" w:after=\"50\"/></w:pPr>")
-                    .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado), true, false, "1A202C", 21))
-                    .append("</w:p>");
+                        .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado), true, false, "1A202C", 21))
+                        .append("</w:p>");
 
                 body.append("<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/>")
-                    .append("<w:tblBorders>")
-                    .append("<w:top w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
-                    .append("<w:left w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
-                    .append("<w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
-                    .append("<w:right w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
-                    .append("<w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"A0AEC0\"/>")
-                    .append("<w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"A0AEC0\"/>")
-                    .append("</w:tblBorders></w:tblPr>");
+                        .append("<w:tblBorders>")
+                        .append("<w:top w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
+                        .append("<w:left w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
+                        .append("<w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
+                        .append("<w:right w:val=\"single\" w:sz=\"6\" w:space=\"0\" w:color=\"718096\"/>")
+                        .append("<w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"A0AEC0\"/>")
+                        .append("<w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"A0AEC0\"/>")
+                        .append("</w:tblBorders></w:tblPr>");
 
                 body.append("<w:tr><w:tc><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E6F4EC\"/></w:tcPr>")
-                    .append("<w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
-                    .append(criarRunDocx("Dia da semana", true, false, "0D5241", 20))
-                    .append("</w:p></w:tc>");
+                        .append("<w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
+                        .append(criarRunDocx("Dia da semana", true, false, "0D5241", 20))
+                        .append("</w:p></w:tc>");
                 for (String col : item.colunasGrade) {
                     body.append("<w:tc><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E6F4EC\"/></w:tcPr>")
-                        .append("<w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
-                        .append(criarRunDocx(col, true, false, "0D5241", 20))
-                        .append("</w:p></w:tc>");
+                            .append("<w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
+                            .append(criarRunDocx(col, true, false, "0D5241", 20))
+                            .append("</w:p></w:tc>");
                 }
                 body.append("</w:tr>");
 
                 for (int r = 0; r < item.linhasGrade.size(); r++) {
                     body.append("<w:tr><w:tc><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F4F9F6\"/></w:tcPr>")
-                        .append("<w:p><w:pPr><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
-                        .append(criarRunDocx(" " + item.linhasGrade.get(r), true, false, "1A202C", 20))
-                        .append("</w:p></w:tc>");
+                            .append("<w:p><w:pPr><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
+                            .append(criarRunDocx(" " + item.linhasGrade.get(r), true, false, "1A202C", 20))
+                            .append("</w:p></w:tc>");
                     for (int c = 0; c < item.colunasGrade.size(); c++) {
                         boolean m = item.matrizGrade != null && item.matrizGrade[r][c];
                         body.append("<w:tc><w:p><w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"40\" w:after=\"40\"/></w:pPr>")
-                            .append(criarRunDocx(m ? "( X )" : "(   )", m, false, m ? "0D5241" : "718096", 20))
-                            .append("</w:p></w:tc>");
+                                .append(criarRunDocx(m ? "( X )" : "(   )", m, false, m ? "0D5241" : "718096", 20))
+                                .append("</w:p></w:tc>");
                     }
                     body.append("</w:tr>");
                 }
@@ -4779,40 +4796,40 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 }
                 est.append("(").append(item.estrelas > 0 ? (item.estrelas + " de 5 estrelas") : "Não avaliado").append(")");
                 body.append("<w:p><w:pPr><w:spacing w:before=\"70\" w:after=\"70\"/></w:pPr>")
-                    .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21))
-                    .append(criarRunDocx(est.toString(), true, false, "0D5241", 21))
-                    .append("</w:p>");
+                        .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado) + "   ", true, false, "1A202C", 21))
+                        .append(criarRunDocx(est.toString(), true, false, "0D5241", 21))
+                        .append("</w:p>");
             } else {
                 body.append("<w:p><w:pPr><w:spacing w:before=\"80\" w:after=\"30\"/></w:pPr>")
-                    .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado), true, false, "1A202C", 21))
-                    .append("</w:p>");
+                        .append(criarRunDocx(formatarRotuloCampoRelatorio(item.enunciado), true, false, "1A202C", 21))
+                        .append("</w:p>");
                 if (item.textoLivre != null && !item.textoLivre.isEmpty()) {
                     String[] paragrafos = item.textoLivre.split("\\r?\\n");
                     for (String par : paragrafos) {
                         body.append("<w:p><w:pPr><w:ind w:left=\"180\"/><w:spacing w:before=\"20\" w:after=\"60\"/>")
-                            .append("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"2\" w:color=\"CBD5E0\"/></w:pBdr></w:pPr>")
-                            .append(criarRunDocx(par, false, false, "1A202C", 21))
-                            .append("</w:p>");
+                                .append("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"2\" w:color=\"CBD5E0\"/></w:pBdr></w:pPr>")
+                                .append(criarRunDocx(par, false, false, "1A202C", 21))
+                                .append("</w:p>");
                     }
                 } else {
                     body.append("<w:p><w:pPr><w:ind w:left=\"180\"/><w:spacing w:after=\"70\"/></w:pPr>")
-                        .append(criarRunDocx("__________________________________________________________________________________________", false, false, "A0AEC0", 20))
-                        .append("</w:p>");
+                            .append(criarRunDocx("__________________________________________________________________________________________", false, false, "A0AEC0", 20))
+                            .append("</w:p>");
                 }
             }
         }
 
         // Bloco de encerramento e assinatura do responsável pela anamnese
         body.append("<w:p><w:pPr><w:spacing w:before=\"360\" w:after=\"60\"/><w:jc w:val=\"center\"/></w:pPr>")
-            .append(criarRunDocx("_____________________________________________________________", false, false, "2D3748", 21))
-            .append("</w:p>");
+                .append(criarRunDocx("_____________________________________________________________", false, false, "2D3748", 21))
+                .append("</w:p>");
         body.append("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"120\"/><w:jc w:val=\"center\"/></w:pPr>")
-            .append(criarRunDocx("Responsável pela anamnese", true, false, "0D5241", 21))
-            .append("</w:p>");
+                .append(criarRunDocx("Responsável pela anamnese", true, false, "0D5241", 21))
+                .append("</w:p>");
 
         body.append("<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>")
-            .append("<w:pgMar w:top=\"992\" w:right=\"992\" w:bottom=\"992\" w:left=\"992\"/></w:sectPr>")
-            .append("</w:body></w:document>");
+                .append("<w:pgMar w:top=\"992\" w:right=\"992\" w:bottom=\"992\" w:left=\"992\"/></w:sectPr>")
+                .append("</w:body></w:document>");
 
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(destino))) {
             zos.putNextEntry(new ZipEntry("[Content_Types].xml"));
@@ -5503,11 +5520,10 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_btnExpandirActionPerformed
 
-
-
     /**
      * Retorna o componente seletor de paciente do cabeçalho para integração
-     * (carregar lista via setListaPacientes e recarregar tela via setOnPacienteSelecionado).
+     * (carregar lista via setListaPacientes e recarregar tela via
+     * setOnPacienteSelecionado).
      */
     public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
         return seletorPacienteHeader;

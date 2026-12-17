@@ -1153,7 +1153,6 @@ public class PacienteView extends javax.swing.JPanel {
             paciente.setComplemento(txtComplemento.getText());
             paciente.setCidade(txtCidade.getText());
             paciente.setStatuspaciente(StatusPacienteAgendamentoDocumento.ATIVO);
-
             pacientejpa.CadastrarCliente(paciente);
 
             ImageIcon icon = new ImageIcon(getClass().getResource("/imagens/Alertas/iconecerto.png"));
@@ -1265,6 +1264,27 @@ public class PacienteView extends javax.swing.JPanel {
     private void preencherCamposDoFormularioComDadosExistentes(Paciente paciente) {
         //2025-12-06 Juliano caso o id exista ele vai definir os campos do formulário com os dados do respectivo ID,ou seja verificou que id existe vai pegar todos os atributos da intstância desse objeto e preencher campo a campo
         txtId.setText(String.valueOf(paciente.getId()));
+
+        //2026-12-16 Juliano: Recuperando a foto de perfil do paciente
+        if (paciente.getFotoPerfil() != null) {
+
+            try {
+                fotoPerfilPacientePicker.setImagemPerfil(
+                        paciente.getFotoPerfil()
+                );
+            } catch (IOException ex) {
+                System.getLogger(PacienteView.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
+
+        } else {
+
+            try {
+                fotoPerfilPacientePicker.setImagemPerfil((byte[]) null);
+            } catch (IOException ex) {
+                System.getLogger(PacienteView.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
+
+        }
 
         txtNomeCliente.setText(paciente.getNome());
 

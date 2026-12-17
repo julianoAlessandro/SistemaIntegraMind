@@ -24,9 +24,9 @@
           <Component id="pnlCabecalho" alignment="0" max="32767" attributes="0"/>
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
-              <Component id="containerNovaEvolucao" pref="480" max="32767" attributes="0"/>
+              <Component id="containerNovaEvolucao" max="32767" attributes="0"/>
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
-              <Component id="containerHistoricoNotas" min="-2" pref="635" max="-2" attributes="0"/>
+              <Component id="containerHistoricoNotas" min="-2" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
           </Group>
       </Group>
@@ -133,7 +133,6 @@
         </Component>
       </SubComponents>
     </Container>
-
     <Container class="com.mycompany.sistemaintegramind.View.Componentes.Container" name="containerNovaEvolucao">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
@@ -230,7 +229,7 @@
                       <Component id="btnLimparEvolucao" alignment="3" min="-2" pref="36" max="-2" attributes="0"/>
                       <Component id="btnSalvarEvolucao" alignment="3" min="-2" pref="36" max="-2" attributes="0"/>
                   </Group>
-                  <EmptySpace pref="40" max="32767" attributes="0"/>
+                  <EmptySpace max="32767" attributes="0"/>
               </Group>
           </Group>
         </DimensionLayout>
@@ -307,9 +306,6 @@
                 </Property>
                 <Property name="iconHeight" type="int" value="15"/>
                 <Property name="iconWidth" type="int" value="15"/>
-                <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                  <Dimension value="[26, 26]"/>
-                </Property>
                 <Property name="shadowBlur" type="int" value="0"/>
               </Properties>
               <Constraints>
@@ -366,9 +362,6 @@
                 </Property>
                 <Property name="iconHeight" type="int" value="15"/>
                 <Property name="iconWidth" type="int" value="15"/>
-                <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                  <Dimension value="[26, 26]"/>
-                </Property>
                 <Property name="shadowBlur" type="int" value="0"/>
               </Properties>
               <Constraints>
@@ -554,7 +547,7 @@
               <Group type="102" alignment="0" attributes="0">
                   <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="scrListaEvolucoes" max="32767" attributes="0"/>
+                      <Component id="scrListaEvolucoes" pref="611" max="32767" attributes="0"/>
                       <Group type="102" attributes="0">
                           <Component id="iconeHeaderHistorico" min="-2" pref="24" max="-2" attributes="0"/>
                           <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
@@ -580,7 +573,7 @@
                       <Component id="iconeHeaderHistorico" alignment="0" min="-2" pref="34" max="-2" attributes="0"/>
                   </Group>
                   <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
-                  <Component id="scrListaEvolucoes" pref="680" max="32767" attributes="0"/>
+                  <Component id="scrListaEvolucoes" max="32767" attributes="0"/>
                   <EmptySpace min="-2" pref="14" max="-2" attributes="0"/>
               </Group>
           </Group>
@@ -600,9 +593,6 @@
             </Property>
             <Property name="iconHeight" type="int" value="18"/>
             <Property name="iconWidth" type="int" value="18"/>
-            <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-              <Dimension value="[24, 24]"/>
-            </Property>
             <Property name="shadowBlur" type="int" value="0"/>
           </Properties>
         </Component>

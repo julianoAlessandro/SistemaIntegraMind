@@ -45,8 +45,8 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 
 /**
- * Utilitário responsável por isolar toda a estilização visual e construção de layout
- * dos cards e componentes da tela {@code FichaProntuarioPacienteView}.
+ * Utilitário responsável por isolar toda a estilização visual e construção de
+ * layout dos cards e componentes da tela {@code FichaProntuarioPacienteView}.
  */
 public final class FichaProntuarioDesignUtil {
 
@@ -54,7 +54,8 @@ public final class FichaProntuarioDesignUtil {
     }
 
     /**
-     * Aplica o design visual aos componentes da tela FichaProntuarioPacienteView.
+     * Aplica o design visual aos componentes da tela
+     * FichaProntuarioPacienteView.
      */
     public static void aplicarDesignTela(
             Container containerNovaEvolucao,
@@ -544,7 +545,8 @@ public final class FichaProntuarioDesignUtil {
             lblTipo.setFont(lblTipo.getFont().deriveFont(atributos));
             txtEvolucao.setFont(txtEvolucao.getFont().deriveFont(atributos));
 
-            if (inativacao != null) {
+            //2026-12-17 Juliano: Exibe a justificativa da inativação ou da retificação
+            if (inativacao != null || retificacao != null) {
                 CircularIconLabel iconeAlertaInativacao = new CircularIconLabel();
                 iconeAlertaInativacao.setShadowBlur(0);
                 iconeAlertaInativacao.setBackground(new Color(0, 0, 0, 0));
@@ -553,15 +555,33 @@ public final class FichaProntuarioDesignUtil {
                 iconeAlertaInativacao.setIconHeight(13);
                 iconeAlertaInativacao.setPreferredSize(new Dimension(15, 15));
 
-                final String motivoCompletoInat = inativacao.getMotivoInativarNota() != null
-                        ? inativacao.getMotivoInativarNota()
-                        : "";
-                final String dtInat = inativacao.getDataInativarNota() != null
-                        ? inativacao.getDataInativarNota().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                        : "";
-                final String hrInat = inativacao.getHorario() != null
-                        ? inativacao.getHorario().format(DateTimeFormatter.ofPattern("HH:mm"))
-                        : "";
+                //2026-12-17 Juliano: Recupera os dados da inativação ou da retificação
+                final String motivoCompletoInat;
+                final String dtInat;
+                final String hrInat;
+
+                if (inativacao != null) {
+
+                    motivoCompletoInat = inativacao.getMotivoInativarNota() != null
+                            ? inativacao.getMotivoInativarNota() : "";
+
+                    dtInat = inativacao.getDataInativarNota() != null
+                            ? inativacao.getDataInativarNota().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "";
+
+                    hrInat = inativacao.getHorario() != null
+                            ? inativacao.getHorario().format(DateTimeFormatter.ofPattern("HH:mm")) : "";
+
+                } else {
+
+                    motivoCompletoInat = retificacao.getMotivoRetificacao() != null
+                            ? retificacao.getMotivoRetificacao() : "";
+
+                    dtInat = retificacao.getDataRetificacao() != null
+                            ? retificacao.getDataRetificacao().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "";
+
+                    hrInat = retificacao.getHorarioRetificacao() != null
+                            ? retificacao.getHorarioRetificacao().format(DateTimeFormatter.ofPattern("HH:mm")) : "";
+                }
 
                 JPanel painelPrefixoInat = new JPanel();
                 painelPrefixoInat.setLayout(new BoxLayout(painelPrefixoInat, BoxLayout.X_AXIS));
@@ -675,12 +695,13 @@ public final class FichaProntuarioDesignUtil {
         painelCorpoEBotoes.setAlignmentX(Component.LEFT_ALIGNMENT);
         painelConteudo.add(painelCorpoEBotoes);
 
-        if (notaInativa && inativacao != null) {
+        //2026-12-17 Juliano: Exibe a justificativa para qualquer tipo de inativação
+        if (notaInativa && (inativacao != null || retificacao != null)) {
             painelJustificativa.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelConteudo.add(Box.createVerticalStrut(6));
             painelConteudo.add(painelJustificativa);
         }
-        if (notaRetificada && retificacao != null) {
+        if (notaRetificada && !notaInativa && retificacao != null) {
             painelJustificativaRetificacao.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelConteudo.add(Box.createVerticalStrut(6));
             painelConteudo.add(painelJustificativaRetificacao);
@@ -913,9 +934,9 @@ public final class FichaProntuarioDesignUtil {
     // =========================================================================
     // ESTILIZAÇÃO DAS 3 SUBTELAS (INATIVAR, RETIFICAR E VISUALIZAR NOTA CLÍNICA)
     // =========================================================================
-
     /**
-     * Aplica o design visual da subtela InativarNotaClinicaView (conforme mockup).
+     * Aplica o design visual da subtela InativarNotaClinicaView (conforme
+     * mockup).
      */
     public static void aplicarDesignInativarNota(
             javax.swing.JDialog dialog,
@@ -954,7 +975,8 @@ public final class FichaProntuarioDesignUtil {
     }
 
     /**
-     * Aplica o design visual da subtela RetificarNotaClinicaView (conforme mockup).
+     * Aplica o design visual da subtela RetificarNotaClinicaView (conforme
+     * mockup).
      */
     public static void aplicarDesignRetificarNota(
             javax.swing.JDialog dialog,
@@ -1154,7 +1176,8 @@ public final class FichaProntuarioDesignUtil {
     }
 
     /**
-     * Aplica o design visual da subtela VisualizarNotaClinicaView (conforme mockup).
+     * Aplica o design visual da subtela VisualizarNotaClinicaView (conforme
+     * mockup).
      */
     public static void aplicarDesignVisualizarNota(
             javax.swing.JDialog dialog,
