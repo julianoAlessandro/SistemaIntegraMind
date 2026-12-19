@@ -252,6 +252,8 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.insets = new java.awt.Insets(0, 10, 10, 15);
         container1.add(txtSexo, gridBagConstraints);
+
+        txtNome.addActionListener(this::txtNomeActionPerformed);
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -788,6 +790,10 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     private void seletorPacienteHeaderAncestorAdded(javax.swing.event.AncestorEvent evt) {//GEN-FIRST:event_seletorPacienteHeaderAncestorAdded
         // TODO add your handling code here:
     }//GEN-LAST:event_seletorPacienteHeaderAncestorAdded
+
+    private void txtNomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeActionPerformed
+        
+    }//GEN-LAST:event_txtNomeActionPerformed
 
     /**
      * Retorna o componente seletor de paciente do cabeçalho para integração

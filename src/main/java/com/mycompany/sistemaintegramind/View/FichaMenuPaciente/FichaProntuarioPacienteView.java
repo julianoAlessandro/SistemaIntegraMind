@@ -20,6 +20,7 @@ import com.mycompany.sistemaintegramind.Model.entidades.InativarNotaClinica;
 import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import com.mycompany.sistemaintegramind.Model.entidades.RetificarNotaClinica;
 import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
+import com.mycompany.sistemaintegramind.util.Utilitarios.GerarPDFNotaClinica;
 import com.mycompany.sistemaintegramind.util.Utilitarios.GravadorAudio;
 import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.FichaProntuarioDesignUtil;
 import java.awt.Desktop;
@@ -31,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.stream.Collectors;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
@@ -70,7 +72,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         //seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         aplicarDesignTela();
         txtPesquisarNotaClinicaPelaEvolucao.putClientProperty("JTextField.placeholderText", "Pesquisar...");
-        
+
         //2026-10-29 Juliano: Campos apenas para  visualização
         txtDataAgendamento.setEditable(false);
         txtDataAgendamento.setOpaque(false);
@@ -140,15 +142,134 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     }
 
     //2026-12-08 Guilherme: Ponto de extensão para implementar a impressão geral de todas as notas clínicas do paciente
-    protected void configurarAcaoImprimirHistorico(javax.swing.JButton btnImprimir, Paciente pacienteAtual) {
+    //2026-12-19 Juliano: Gerando e abrindo o PDF de todas as notas clínicas do paciente
+    protected void configurarAcaoImprimirHistorico(
+            javax.swing.JButton btnImprimir, Paciente pacienteAtual) {
+
+        btnImprimir.addActionListener(e -> {
+
+            try {
+
+                //2026-12-19 Juliano: Verificando o paciente selecionado
+                if (paciente == null || paciente.getId() == null) {
+                    return;
+                }
+
+                EvolucaoClinicaJPA evolucaoJPA = new EvolucaoClinicaJPA();
+
+                //2026-12-19 Juliano: Buscando todas as notas do paciente atual
+                List<EvolucaoClinica> notas  = evolucaoJPA.listarEvolucoesPorPaciente(paciente.getId());
+
+                //2026-12-19 Juliano: Filtrando somente as notas clínicas ativas para impressão
+                notas = notas.stream().filter(nota -> nota.getStatusnotaclinica() == StatusNotaClinica.ATIVA).collect(Collectors.toList());
+
+                if (notas.isEmpty()) {
+
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Este paciente não possui notas clínicas.",
+                            "Histórico clínico",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+
+                    return;
+                }
+
+                //2026-12-19 Juliano: Gerando o PDF do histórico clínico
+                File arquivoPDF = GerarPDFNotaClinica.gerarPDFHistorico(
+                        paciente,
+                        notas
+                );
+
+                //2026-12-19 Juliano: Abrindo o PDF automaticamente
+                Desktop.getDesktop().open(arquivoPDF);
+
+            } catch (Exception ex) {
+
+                ex.printStackTrace();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Não foi possível gerar ou abrir o PDF do histórico clínico.\n"
+                        + ex.getMessage(),
+                        "Erro ao gerar PDF",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
+
+        });
     }
 
     //2026-12-08 Guilherme: Ponto de extensão para implementar a ação "Duplicar nota" no menu de três pontinhos
+    //2026-12-18 Juliano: Configurando a ação de duplicar nota
     protected void configurarAcaoDuplicarNota(JMenuItem itemDuplicar, EvolucaoClinica evolucao) {
+
+        itemDuplicar.addActionListener(e -> {
+
+            //2026-12-18 Juliano: Copiando os dados da nota selecionada
+            txtEvolucaoSessao.setText(evolucao.getEvolucaoSessao());
+
+            txtObservacao.setText(evolucao.getObservacoes());
+
+            txtNomeProfissional.setText(
+                    evolucao.getNomeProfissional() != null
+                    ? evolucao.getNomeProfissional() : ""
+            );
+
+            txtCrpProfissional.setText(
+                    evolucao.getCrpProfissional() != null
+                    ? evolucao.getCrpProfissional() : ""
+            );
+
+            cmbListarNotaClinica.setSelectedItem(evolucao.getTiponotaclinica());
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Dados copiados com sucesso!",
+                    "Sucesso",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        });
     }
 
-    //2026-12-08 Guilherme: Ponto de extensão para implementar a ação "Imprimir nota" no menu de três pontinhos
+//2026-12-18 Juliano: Configurando a geração do PDF da nota clínica
     protected void configurarAcaoImprimirNota(JMenuItem itemImprimirNota, EvolucaoClinica evolucao) {
+
+        itemImprimirNota.addActionListener(e -> {
+
+            try {
+
+                //2026-12-18 Juliano: Gerando PDF da nota selecionada
+                String caminhoPDF = GerarPDFNotaClinica.gerarPDF(evolucao);
+
+                //2026-12-18 Juliano: Abrindo o PDF gerado automaticamente
+                File arquivoPDF = new File(caminhoPDF);
+
+                if (Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(arquivoPDF);
+                }
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "PDF da nota clínica gerado com sucesso!\n\n"
+                        + "Local do arquivo:\n" + caminhoPDF,
+                        "PDF gerado",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+
+            } catch (Exception ex) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Não foi possível gerar o PDF da nota clínica.\n"
+                        + ex.getMessage(),
+                        "Erro ao gerar PDF",
+                        JOptionPane.ERROR_MESSAGE
+                );
+
+                ex.printStackTrace();
+            }
+        });
     }
 
     //2026-12-08 Guilherme: Ponto centralizado para alterar o comportamento da retificação no menu de três pontinhos
@@ -316,7 +437,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         iconeCalendarioData.setIconColor(new java.awt.Color(71, 85, 105));
         iconeCalendarioData.setIconHeight(15);
         iconeCalendarioData.setIconWidth(15);
-        iconeCalendarioData.setPreferredSize(new java.awt.Dimension(26, 26));
         iconeCalendarioData.setShadowBlur(0);
         containerDataAgendamento.add(iconeCalendarioData, java.awt.BorderLayout.EAST);
 
@@ -335,7 +455,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         iconeRelogioHorario.setIconColor(new java.awt.Color(71, 85, 105));
         iconeRelogioHorario.setIconHeight(15);
         iconeRelogioHorario.setIconWidth(15);
-        iconeRelogioHorario.setPreferredSize(new java.awt.Dimension(26, 26));
         iconeRelogioHorario.setShadowBlur(0);
         containerHorario.add(iconeRelogioHorario, java.awt.BorderLayout.EAST);
 
@@ -465,7 +584,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 .addGroup(containerNovaEvolucaoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnLimparEvolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnSalvarEvolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(40, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         containerHistoricoNotas.setBackground(new java.awt.Color(255, 255, 255));
@@ -476,7 +595,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         iconeHeaderHistorico.setIconColor(new java.awt.Color(51, 65, 85));
         iconeHeaderHistorico.setIconHeight(18);
         iconeHeaderHistorico.setIconWidth(18);
-        iconeHeaderHistorico.setPreferredSize(new java.awt.Dimension(24, 24));
         iconeHeaderHistorico.setShadowBlur(0);
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
@@ -512,6 +630,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         btnImprimirHistoricoNotas.setToolTipText("Imprimir notas clínicas");
         btnImprimirHistoricoNotas.setMinimumSize(new java.awt.Dimension(34, 34));
         btnImprimirHistoricoNotas.setPreferredSize(new java.awt.Dimension(34, 34));
+        btnImprimirHistoricoNotas.addActionListener(this::btnImprimirHistoricoNotasActionPerformed);
 
         scrListaEvolucoes.setBorder(null);
 
@@ -546,7 +665,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             .addGroup(containerHistoricoNotasLayout.createSequentialGroup()
                 .addGap(12, 12, 12)
                 .addGroup(containerHistoricoNotasLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(scrListaEvolucoes)
+                    .addComponent(scrListaEvolucoes, javax.swing.GroupLayout.DEFAULT_SIZE, 611, Short.MAX_VALUE)
                     .addGroup(containerHistoricoNotasLayout.createSequentialGroup()
                         .addComponent(iconeHeaderHistorico, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(6, 6, 6)
@@ -567,7 +686,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                     .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(iconeHeaderHistorico, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(10, 10, 10)
-                .addComponent(scrListaEvolucoes, javax.swing.GroupLayout.DEFAULT_SIZE, 680, Short.MAX_VALUE)
+                .addComponent(scrListaEvolucoes)
                 .addGap(14, 14, 14))
         );
 
@@ -578,9 +697,9 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             .addComponent(pnlCabecalho, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
                 .addGap(12, 12, 12)
-                .addComponent(containerNovaEvolucao, javax.swing.GroupLayout.DEFAULT_SIZE, 480, Short.MAX_VALUE)
+                .addComponent(containerNovaEvolucao, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGap(12, 12, 12)
-                .addComponent(containerHistoricoNotas, javax.swing.GroupLayout.PREFERRED_SIZE, 635, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(containerHistoricoNotas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12))
         );
         layout.setVerticalGroup(
@@ -615,8 +734,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         EvolucaoClinicaJPA evolucaoclinicajpa = new EvolucaoClinicaJPA();
 
         RetificarNotaClinicaJPA retificarjpa = new RetificarNotaClinicaJPA();
-        
-        
 
         //2026-11-07 Juliano: Preenche os dados da nova nota clínica
         evolucaoclinica.setPaciente(paciente);
@@ -831,6 +948,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_btnGravarAudioEvolucaoClinicaPacienteActionPerformed
 
+    private void btnImprimirHistoricoNotasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnImprimirHistoricoNotasActionPerformed
+
+    }//GEN-LAST:event_btnImprimirHistoricoNotasActionPerformed
+
     private JPanel listarHistoricoEvolucaoClinicaPaciente(EvolucaoClinica evolucao) {
 
         //2026-10-30 Juliano: Verifica se a nota está inativa
@@ -901,9 +1022,11 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             }
         }
 
-        // Desabilita os botões de retificação e inativação quando a nota estiver inativa
+        //2026-12-18 Juliano: Desabilita os botões de retificação e inativação quando a nota estiver inativa
         btnInativar.setEnabled(!notaInativa);
         btnRetificar.setEnabled(!notaInativa);
+        itemDuplicar.setEnabled(!notaInativa);
+        itemImprimirNota.setEnabled(!notaInativa);
 
         InativarNotaClinica inativacao = null;
         if (notaInativa) {
@@ -932,6 +1055,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         //2026-12-08 Guilherme: Ação de retificação isolada em configurarAcaoRetificarNota para facilitar futuras alterações
         configurarAcaoRetificarNota(btnRetificar, janelaPai, desabilitarNotaClinica);
 
+        //2026-12-18 Juliano: Configurar ação de DUPLICAR uma nota
         btnInativar.addActionListener(e -> {
             //2026-10-27 Juliano: caso tiver  INATIVO ele não pergunta mais para abrir a outra tela
             if (evolucao.getStatusnotaclinica() == StatusNotaClinica.INATIVA) {
@@ -1018,7 +1142,6 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         pnlListaEvolucoes.repaint();
     }
 
-    
     private void carregarProntuarioPaciente(Paciente paciente) {
 
         //2026-12-16 Juliano: Limpando o histórico do paciente anterior
@@ -1051,11 +1174,9 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         //2026-12-16 Juliano: Atualizando cabeçalho
         AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
 
-
         carregarProntuarioPaciente(novoPaciente);
 
     }
-
 
     public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {
         return seletorPacienteHeader;
@@ -1068,6 +1189,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     private javax.swing.JButton btnLimparEvolucao;
     private javax.swing.JButton btnLimparPesquisa;
     private javax.swing.JButton btnSalvarEvolucao;
+    private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel circularIconHeader;
     private javax.swing.JComboBox<TipoNotaClinica> cmbListarNotaClinica;
     private com.mycompany.sistemaintegramind.View.Componentes.Container containerBarraPesquisa;
     private com.mycompany.sistemaintegramind.View.Componentes.Container containerDataAgendamento;
@@ -1084,22 +1206,21 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
     private javax.swing.JLabel jLabel5;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JPanel pnlBotoesPesquisa;
-    private javax.swing.JPanel pnlListaEvolucoes;
     private javax.swing.JLabel lblCrpProfissional;
     private javax.swing.JLabel lblNomeProfissional;
+    private javax.swing.JLabel lblSubtituloPagina;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JPanel pnlBotoesPesquisa;
+    private javax.swing.JPanel pnlCabecalho;
+    private javax.swing.JPanel pnlListaEvolucoes;
     private javax.swing.JScrollPane scrListaEvolucoes;
+    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
+    private javax.swing.JTextField txtCrpProfissional;
     private javax.swing.JTextField txtDataAgendamento;
     private javax.swing.JTextArea txtEvolucaoSessao;
-    private javax.swing.JTextField txtCrpProfissional;
     private javax.swing.JTextField txtHorario;
     private javax.swing.JTextField txtNomeProfissional;
     private javax.swing.JTextArea txtObservacao;
     private javax.swing.JTextField txtPesquisarNotaClinicaPelaEvolucao;
-        private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabel circularIconHeader;
-    private javax.swing.JLabel lblSubtituloPagina;
-    private javax.swing.JLabel lblTituloPagina;
-    private javax.swing.JPanel pnlCabecalho;
-    private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     // End of variables declaration//GEN-END:variables
 }
