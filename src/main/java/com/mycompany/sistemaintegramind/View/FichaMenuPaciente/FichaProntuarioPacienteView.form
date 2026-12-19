@@ -98,10 +98,10 @@
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
               <Color blue="e2" green="ed" red="d6" type="rgb"/>
             </Property>
+            <Property name="customCircleSize" type="int" value="64"/>
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
               <Image iconType="3" name="/imagens/MenuPacienteIcons/medical-report_green.png"/>
             </Property>
-            <Property name="customCircleSize" type="int" value="64"/>
             <Property name="iconHeight" type="int" value="36"/>
             <Property name="iconWidth" type="int" value="36"/>
             <Property name="shadowBlur" type="int" value="0"/>
@@ -698,6 +698,9 @@
               <Dimension value="[34, 34]"/>
             </Property>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnImprimirHistoricoNotasActionPerformed"/>
+          </Events>
         </Component>
         <Container class="javax.swing.JScrollPane" name="scrListaEvolucoes">
           <Properties>
