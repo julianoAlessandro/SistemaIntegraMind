@@ -70,6 +70,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         //seletorPacienteHeader.setPacienteSelecionado(this.paciente);
         aplicarDesignTela();
         txtPesquisarNotaClinicaPelaEvolucao.putClientProperty("JTextField.placeholderText", "Pesquisar...");
+        
         //2026-10-29 Juliano: Campos apenas para  visualização
         txtDataAgendamento.setEditable(false);
         txtDataAgendamento.setOpaque(false);
@@ -167,11 +168,10 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
                 // Recupera a nota clínica original
                 notaOriginal = retificacaoPendente.getNotaOriginal();
 
-                //2026-10-28 Juliano: Salvando a retificação
-                // Indica que uma retificação está em andamento
+                //2026-10-28 Juliano: Salvando a retificação indica que uma retificação está em andamento.
                 retificacaoEmAndamento = true;
 
-                // Copia o conteúdo da nota original para a nova evolução
+                //2026-10-28 Juliano: Copia o conteúdo da nota original para a nova evolução
                 txtEvolucaoSessao.setText(notaOriginal.getEvolucaoSessao());
 
                 txtObservacao.setText(notaOriginal.getObservacoes());
@@ -180,7 +180,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
 
                 txtCrpProfissional.setText(notaOriginal.getCrpProfissional() != null ? notaOriginal.getCrpProfissional() : "");
 
-                // Copia o tipo da nota original
+                //2026-10-28 Juliano: Copia o tipo da nota original
                 cmbListarNotaClinica.setSelectedItem(notaOriginal.getTiponotaclinica());
 
                 JOptionPane.showMessageDialog(
@@ -615,6 +615,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         EvolucaoClinicaJPA evolucaoclinicajpa = new EvolucaoClinicaJPA();
 
         RetificarNotaClinicaJPA retificarjpa = new RetificarNotaClinicaJPA();
+        
+        
 
         //2026-11-07 Juliano: Preenche os dados da nova nota clínica
         evolucaoclinica.setPaciente(paciente);
@@ -692,25 +694,25 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
             audioevolucao.setEvolucaoclinica(evolucaoclinica);
             audioevolucaojpa.cadastrarAudioEvolucaoClinica(audioevolucao);
 
-            // Libera a referência do arquivo temporário
+            //2026-11-07 Juliano: Libera a referência do arquivo temporário
             gravadorAudio.liberarAudioSalvo();
 
         }
 
-        // Se houver uma retificação em andamento, salva o vínculo
+        //2026-11-07 Juliano: Se houver uma retificação em andamento, salva o vínculo
         if (retificacaoEmAndamento && retificacaoPendente != null) {
 
-            // Associa a nova nota à retificação
+            //2026-11-07 Juliano:  Associa a nova nota à retificação
             retificacaoPendente.setNotaRetificadora(evolucaoclinica);
 
             // Persiste a retificação após salvar a nova nota
             retificarjpa.cadastrarRetificacaoNota(retificacaoPendente);
             System.out.println("Retificação vinculada à nova nota clínica.");
 
-            //2026-10-28 Juliano: Atualiza o status da nota antiga para retificada
-            notaOriginal.setStatusnotaclinica(StatusNotaClinica.RETIFICADA);
+            //2026-12-17 Juliano: Atualiza o status da nota antiga para INATIVA, mesmo que a mesma esteja sendo retificada controle solicitado por RAQUEL
+            notaOriginal.setStatusnotaclinica(StatusNotaClinica.INATIVA);
             evolucaoclinicajpa.AtualizarStatusNotaClinica(notaOriginal);
-            System.out.println("Status da nota alterada para retificada");
+            System.out.println("===================Status da nota alterada para retificada===============");
 
             // Finaliza o processo de retificação
             retificacaoPendente = null;
@@ -838,7 +840,7 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
 
         JButton btnReproduzirAudio = FichaProntuarioDesignUtil.criarBotaoReproduzirAudio();
         JButton btnVisualizar = FichaProntuarioDesignUtil.criarBotaoVisualizar();
-        JButton btnRetificar = FichaProntuarioDesignUtil.criarBotaoRetificar(notaInativa);
+        JButton btnRetificar = FichaProntuarioDesignUtil.criarBotaoRetificar(notaRetificada);
         JButton btnInativar = FichaProntuarioDesignUtil.criarBotaoInativar(notaInativa);
         JMenuItem itemDuplicar = FichaProntuarioDesignUtil.criarItemMenuDuplicar();
         configurarAcaoDuplicarNota(itemDuplicar, evolucao);
@@ -910,7 +912,8 @@ public class FichaProntuarioPacienteView extends javax.swing.JPanel {
         }
 
         RetificarNotaClinica retificacao = null;
-        if (notaRetificada) {
+        //2026-12-17 Juliano: garante a recuperação da nota retificada, mesmo esse status não sendo mais usado
+        if (notaRetificada || notaInativa) {
             RetificarNotaClinicaJPA retificacaoJPA = new RetificarNotaClinicaJPA();
             retificacao = retificacaoJPA.buscarRetificacaoPorNotaOriginal(evolucao.getId());
         }
