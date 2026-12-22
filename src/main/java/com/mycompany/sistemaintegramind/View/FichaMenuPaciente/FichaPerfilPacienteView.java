@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package com.mycompany.sistemaintegramind.View.FichaMenuPaciente;
 
 import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
@@ -9,14 +5,24 @@ import java.awt.Color;
 import javax.swing.BorderFactory;
 import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
+import javax.swing.Timer;
+import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.Sexo;
+import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.EstadosBrasileiros;
 
-/**
- *
- * @author guilh
- */
 public class FichaPerfilPacienteView extends javax.swing.JPanel {
 
     private Paciente paciente;
+
+    //2026-12-22 Juliano: Controle do salvamento automático
+    private Timer timerSalvamentoAutomatico;
+
+    //2026-12-22 Juliano: Controle do carregamento do paciente
+    private boolean carregandoPaciente = false;
 
     public FichaPerfilPacienteView(Paciente paciente) {
         this.paciente = paciente;
@@ -57,28 +63,134 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtComplemento.setText(paciente.getComplemento());
         txtBairro.setText(paciente.getBairro());
         txtRua.setText(paciente.getRua());
-        txtNumero.setText(paciente.getNome());
+        txtNumero.setText(paciente.getNumero());
         txtCidade.setText(paciente.getCidade());
         txtEstado.setText(estado);
 
+        //2026-12-22 Juliano: Ativando o salvamento automático
+        configurarSalvamentoAutomatico();
+
     }
 
-    //2026-12-16 Juliano: Atualizando perfil do paciente selecionado
+    //2026-12-22 Juliano: Monitorando alterações no perfil do paciente
+    private void monitorarAlteracoesPerfil(JTextField campo) {
+
+        campo.getDocument().addDocumentListener(new DocumentListener() {
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                agendarSalvamentoAutomatico();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                agendarSalvamentoAutomatico();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                agendarSalvamentoAutomatico();
+            }
+        });
+    }
+
+    //2026-12-22 Juliano: Aguardando o usuário terminar de digitar
+    private void agendarSalvamentoAutomatico() {
+
+        if (carregandoPaciente) {
+            return;
+        }
+
+        if (timerSalvamentoAutomatico != null) {
+            timerSalvamentoAutomatico.restart();
+        }
+    }
+
+    //2026-12-22 Juliano: Configurando o salvamento automático do perfil
+    private void configurarSalvamentoAutomatico() {
+
+        timerSalvamentoAutomatico = new Timer(2000, e -> {
+
+            if (!carregandoPaciente && paciente != null) {
+
+                salvarPerfilAutomaticamente();
+
+            }
+
+        });
+
+        timerSalvamentoAutomatico.setRepeats(false);
+
+        //2026-12-22 Juliano: Monitorando os dados pessoais
+        monitorarAlteracoesPerfil(txtNome);
+        monitorarAlteracoesPerfil(txtDataNascimento);
+        monitorarAlteracoesPerfil(txtCPF);
+        monitorarAlteracoesPerfil(txtSexo);
+        monitorarAlteracoesPerfil(txtProfissao);
+
+        //2026-12-22 Juliano: Monitorando os contatos
+        monitorarAlteracoesPerfil(txtTelefoneCelular);
+        monitorarAlteracoesPerfil(txtTelefoneFixo);
+        monitorarAlteracoesPerfil(txtEmail);
+        monitorarAlteracoesPerfil(txtTelefoneCelularEmergencia01);
+        monitorarAlteracoesPerfil(txtTelefoneCelularEmergencia02);
+
+        //2026-12-22 Juliano: Monitorando o endereço
+        monitorarAlteracoesPerfil(txtCEP);
+        monitorarAlteracoesPerfil(txtComplemento);
+        monitorarAlteracoesPerfil(txtBairro);
+        monitorarAlteracoesPerfil(txtRua);
+        monitorarAlteracoesPerfil(txtNumero);
+        monitorarAlteracoesPerfil(txtCidade);
+        monitorarAlteracoesPerfil(txtEstado);
+
+    }
+
+    //2026-12-22 Juliano: Atualizando perfil do paciente selecionado
     public void atualizarPerfilPacientePorPacienteSelecionado(Paciente novoPaciente) {
 
-        this.paciente = novoPaciente;
-        //2026-12-16 Juliano: Atualizando cabeçalho
-        AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
-        preencherDadosPaciente(novoPaciente);
+        //2026-12-22 Juliano: Salvando alterações pendentes do paciente anterior
+        if (timerSalvamentoAutomatico != null
+                && timerSalvamentoAutomatico.isRunning()) {
+
+            timerSalvamentoAutomatico.stop();
+
+            salvarPerfilAutomaticamente();
+        }
+
+        //2026-12-22 Juliano: Impedindo o salvamento durante o carregamento
+        carregandoPaciente = true;
+
+        try {
+
+            this.paciente = novoPaciente;
+
+            //2026-12-16 Juliano: Atualizando cabeçalho
+            AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(
+                    novoPaciente, seletorPacienteHeader);
+
+            preencherDadosPaciente(novoPaciente);
+
+        } finally {
+
+            //2026-12-22 Juliano: Liberando o salvamento automático
+            carregandoPaciente = false;
+
+        }
 
     }
 
-    //2026-12-15 Juliano: Preenchendo informações do paciente na ficha
+    //2026-12-22 Juliano: Preenchendo informações do paciente na ficha
     private void preencherDadosPaciente(Paciente paciente) {
 
-        String datanascimento = String.valueOf(paciente.getDataNascimento());
-        String sexo = String.valueOf(paciente.getSexo());
-        String estado = String.valueOf(paciente.getEstado());
+        String datanascimento = paciente.getDataNascimento() != null
+                ? paciente.getDataNascimento().toString() : "";
+
+        String sexo = paciente.getSexo() != null
+                ? paciente.getSexo().name() : "";
+
+        String estado = paciente.getEstado() != null
+                ? paciente.getEstado().name() : "";
 
         //2026-12-15 Juliano: Informações básicas
         txtNome.setText(paciente.getNome());
@@ -87,13 +199,14 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtSexo.setText(sexo);
         txtProfissao.setText(paciente.getProfissao());
 
-        //2026-12-15 Juliano:Contatos
+        //2026-12-15 Juliano: Contatos
         txtTelefoneCelular.setText(paciente.getTelefoneCelular());
         txtTelefoneFixo.setText(paciente.getTelefoneFixo());
         txtEmail.setText(paciente.getEmail());
 
         // Contatos de emergência
-        txtTelefoneCelularEmergencia01.setText(paciente.getTelefoneUrgencia());
+        txtTelefoneCelularEmergencia01.setText(
+                paciente.getTelefoneUrgencia());
 
         // Endereço
         txtCEP.setText(paciente.getCep());
@@ -104,6 +217,101 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtCidade.setText(paciente.getCidade());
         txtEstado.setText(estado);
     }
+//2026-12-22 Juliano: Salvando automaticamente o perfil do paciente
+private void salvarPerfilAutomaticamente() {
+
+    if (paciente == null || carregandoPaciente) {
+        return;
+    }
+
+    try {
+
+        //2026-12-22 Juliano: Validando data de nascimento
+        LocalDate dataNascimento = null;
+
+        String data = txtDataNascimento.getText().trim();
+
+        if (!data.isEmpty()) {
+
+            try {
+
+                dataNascimento = LocalDate.parse(data);
+
+            } catch (Exception e) {
+
+                System.out.println("Aguardando data de nascimento válida.");
+                return;
+
+            }
+
+        }
+
+        //2026-12-22 Juliano: Convertendo sexo
+        Sexo sexo = null;
+
+        if (!txtSexo.getText().trim().isEmpty()) {
+
+            sexo = Sexo.valueOf(
+                    txtSexo.getText().trim());
+
+        }
+
+        //2026-12-22 Juliano: Convertendo estado
+        EstadosBrasileiros estado = null;
+
+        if (!txtEstado.getText().trim().isEmpty()) {
+
+            estado = EstadosBrasileiros.valueOf(
+                    txtEstado.getText().trim());
+
+        }
+
+        //2026-12-22 Juliano: Informações básicas
+        paciente.setNome(txtNome.getText().trim());
+        paciente.setDataNascimento(dataNascimento);
+        paciente.setCpf(txtCPF.getText().trim());
+        paciente.setSexo(sexo);
+        paciente.setProfissao(txtProfissao.getText().trim());
+
+        //2026-12-22 Juliano: Contatos
+        paciente.setTelefoneCelular(
+                txtTelefoneCelular.getText().trim());
+
+        paciente.setTelefoneFixo(
+                txtTelefoneFixo.getText().trim());
+
+        paciente.setEmail(
+                txtEmail.getText().trim());
+
+        //2026-12-22 Juliano: Contato de emergência
+        paciente.setTelefoneUrgencia(
+                txtTelefoneCelularEmergencia01.getText().trim());
+
+        //2026-12-22 Juliano: Endereço
+        paciente.setCep(txtCEP.getText().trim());
+        paciente.setComplemento(txtComplemento.getText().trim());
+        paciente.setBairro(txtBairro.getText().trim());
+        paciente.setRua(txtRua.getText().trim());
+        paciente.setNumero(txtNumero.getText().trim());
+        paciente.setCidade(txtCidade.getText().trim());
+        paciente.setEstado(estado);
+
+        //2026-12-22 Juliano: Atualizando paciente no banco
+        PacienteJPA pacienteJPA = new PacienteJPA();
+
+        pacienteJPA.atualizarPaciente(paciente);
+
+        System.out.println("Salvamento automático solicitado: "
+                + paciente.getNome());
+
+    } catch (Exception e) {
+
+        System.out.println("Erro ao atualizar o perfil do paciente.");
+        e.printStackTrace();
+
+    }
+
+}
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -792,7 +1000,7 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
     }//GEN-LAST:event_seletorPacienteHeaderAncestorAdded
 
     private void txtNomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeActionPerformed
-        
+
     }//GEN-LAST:event_txtNomeActionPerformed
 
     /**

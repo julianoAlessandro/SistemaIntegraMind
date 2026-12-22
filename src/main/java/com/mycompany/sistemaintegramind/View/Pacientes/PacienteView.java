@@ -1101,12 +1101,12 @@ public class PacienteView extends javax.swing.JPanel {
         abasCadastrarClientes.getAccessibleContext().setAccessibleName("Cadastrar Pacientes");
     }// </editor-fold>//GEN-END:initComponents
 
-    //2025-12-09 Juliano conjunto de métodos para otimizar relacionamento com o CRUD do JPA evitando duplicidade  de código e melhorando a legibilidade do mesmo
+    //2025-12-09 Juliano: conjunto de métodos para otimizar relacionamento com o CRUD do JPA evitando duplicidade  de código e melhorando a legibilidade do mesmo
     private void carregartabela() {
         DefaultTableModel model = (DefaultTableModel) tblPacientes.getModel();
         model.setRowCount(0);
-        List<Paciente> listarClientes = pacientejpa.listarPacientes();
-        for (Paciente paciente : listarClientes) {
+        List<Paciente> listarPacientes = pacientejpa.listarPacientes();
+        for (Paciente paciente : listarPacientes) {
             model.addRow(new Object[]{
                 paciente.getNome(),
                 paciente.getId(),
@@ -2291,6 +2291,9 @@ public class PacienteView extends javax.swing.JPanel {
                             // 2026-09-03 Juliano: Centraliza e exibe o modal
                             modal.setLocationRelativeTo(null);
                             modal.setVisible(true);
+
+                            //2026-12-22 Juliano: Atualizando a tabela após fechar a ficha
+                            carregartabela();
 
                         } finally {
                             // Libera para poder abrir outra ficha depois
