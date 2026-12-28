@@ -15,6 +15,7 @@ import com.mycompany.sistemaintegramind.Model.entidades.Paciente;
 import com.mycompany.sistemaintegramind.Model.entidades.PerguntaAnamnese;
 import com.mycompany.sistemaintegramind.Model.entidades.RespostaAnamnese;
 import com.mycompany.sistemaintegramind.View.Componentes.ComponenteUtil;
+import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -372,6 +373,24 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         if (seletorPacienteHeader != null) {
             seletorPacienteHeader.setPacienteSelecionado(paciente);
         }
+        carregarEstadoInicialPaciente();
+    }
+
+    //2026-12-28 Guilherme: Atualiza o cabeçalho e recarrega a Anamnese ao trocar de paciente no header (mesmo padrão das demais abas)
+    public void atualizarAnamnesePorPacienteSelecionado(Paciente novoPaciente) {
+        if (novoPaciente == null) {
+            return;
+        }
+        if (timerPersistenciaRascunho != null && timerPersistenciaRascunho.isRunning()) {
+            timerPersistenciaRascunho.stop();
+        }
+        this.paciente = novoPaciente;
+        this.rascunhoPersonalizado = null;
+        this.respostaVisualizada = null;
+        this.respostasPreenchimento.clear();
+        this.editoresPerguntas.clear();
+
+        AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
         carregarEstadoInicialPaciente();
     }
 

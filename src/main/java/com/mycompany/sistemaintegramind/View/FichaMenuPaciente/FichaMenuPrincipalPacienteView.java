@@ -41,38 +41,59 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
 
     }
 
-    //2026-12-08 Guilherme: Cria/recria as 5 telas da ficha para o paciente informado e registra os callbacks do header
+    //2026-12-28 Guilherme: Carregamento sob demanda (lazy) das abas da ficha para abertura rápida mantendo 100% do header
     protected void inicializarTelasFicha(Paciente pacienteAtual) {
+        this.paciente = pacienteAtual;
         MenuPrincipal.removeAll();
-        fichaPerfilView = new FichaPerfilPacienteView(pacienteAtual);
-        fichaAnamneseView = new FichaAnaminaseView(pacienteAtual);
-        fichaProntuarioView = new FichaProntuarioPacienteView(pacienteAtual);
-        fichaAgendamentoView = new FichaAgendamentoView(pacienteAtual);
-        fichaDocumentosView = new FichaDocumentosView(pacienteAtual);
+        fichaPerfilView = null;
+        fichaAnamneseView = null;
+        fichaProntuarioView = null;
+        fichaAgendamentoView = null;
+        fichaDocumentosView = null;
 
-        MenuPrincipal.add(fichaPerfilView, "PerfilPaciente");
-        MenuPrincipal.add(fichaAnamneseView, "Anaminase");
-        MenuPrincipal.add(fichaProntuarioView, "Prontuario");
-        MenuPrincipal.add(fichaAgendamentoView, "Agendamento");
-        MenuPrincipal.add(fichaDocumentosView, "Documentos");
-
-        configurarSeletoresPaciente();
+        garantirAbaCarregada(abaAtual);
     }
 
-    //2026-12-08 Guilherme: Conecta os 5 SeletorPacienteHeader aos ganchos centralizados de listagem e troca de paciente
-    private void configurarSeletoresPaciente() {
-        SeletorPacienteHeader[] seletores = {
-            fichaPerfilView.getSeletorPacienteHeader(),
-            fichaAnamneseView.getSeletorPacienteHeader(),
-            fichaProntuarioView.getSeletorPacienteHeader(),
-            fichaAgendamentoView.getSeletorPacienteHeader(),
-            fichaDocumentosView.getSeletorPacienteHeader()
-        };
-        for (SeletorPacienteHeader seletor : seletores) {
-            if (seletor != null) {
-                seletor.setOnAbrirLista(() -> aoAbrirListaPacientes(seletor));
-                seletor.setOnPacienteSelecionado(this::recarregarFicha);
+    //2026-12-28 Guilherme: Instancia sob demanda a aba selecionada e conecta seu SeletorPacienteHeader ao recarregarFicha
+    private void garantirAbaCarregada(String nomeAba) {
+        if ("PerfilPaciente".equals(nomeAba)) {
+            if (fichaPerfilView == null) {
+                fichaPerfilView = new FichaPerfilPacienteView(paciente);
+                MenuPrincipal.add(fichaPerfilView, "PerfilPaciente");
+                configurarSeletorPaciente(fichaPerfilView.getSeletorPacienteHeader());
             }
+        } else if ("Anaminase".equals(nomeAba)) {
+            if (fichaAnamneseView == null) {
+                fichaAnamneseView = new FichaAnaminaseView(paciente);
+                MenuPrincipal.add(fichaAnamneseView, "Anaminase");
+                configurarSeletorPaciente(fichaAnamneseView.getSeletorPacienteHeader());
+            }
+        } else if ("Prontuario".equals(nomeAba)) {
+            if (fichaProntuarioView == null) {
+                fichaProntuarioView = new FichaProntuarioPacienteView(paciente);
+                MenuPrincipal.add(fichaProntuarioView, "Prontuario");
+                configurarSeletorPaciente(fichaProntuarioView.getSeletorPacienteHeader());
+            }
+        } else if ("Agendamento".equals(nomeAba)) {
+            if (fichaAgendamentoView == null) {
+                fichaAgendamentoView = new FichaAgendamentoView(paciente);
+                MenuPrincipal.add(fichaAgendamentoView, "Agendamento");
+                configurarSeletorPaciente(fichaAgendamentoView.getSeletorPacienteHeader());
+            }
+        } else if ("Documentos".equals(nomeAba)) {
+            if (fichaDocumentosView == null) {
+                fichaDocumentosView = new FichaDocumentosView(paciente);
+                MenuPrincipal.add(fichaDocumentosView, "Documentos");
+                configurarSeletorPaciente(fichaDocumentosView.getSeletorPacienteHeader());
+            }
+        }
+    }
+
+    //2026-12-28 Guilherme: Conecta um SeletorPacienteHeader individual aos ganchos centralizados
+    private void configurarSeletorPaciente(SeletorPacienteHeader seletor) {
+        if (seletor != null) {
+            seletor.setOnAbrirLista(() -> aoAbrirListaPacientes(seletor));
+            seletor.setOnPacienteSelecionado(this::recarregarFicha);
         }
     }
 
@@ -120,10 +141,22 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
             System.out.println("ERRO: Não foi possível identificar a janela da ficha!");
         }
         //2026-12-16 Juliano:  Atualizando informações das abas da ficha (perfil, documentos, agendamento, prontuário e anaminase) conforme a escolha do paciente
-        fichaPerfilView.atualizarPerfilPacientePorPacienteSelecionado(novoPaciente);
-        fichaDocumentosView.atualizarDocumentoPorPacienteSelecionado(novoPaciente);
-        fichaAgendamentoView.atualizarAgendamentoPorPacienteSelecionado(novoPaciente);
-        fichaProntuarioView.atualizarProntuarioPorPaciente(novoPaciente);
+        //2026-12-28 Guilherme: Atualiza todas as abas já carregadas (incluindo Anamnese) mantendo compatibilidade com lazy loading
+        if (fichaPerfilView != null) {
+            fichaPerfilView.atualizarPerfilPacientePorPacienteSelecionado(novoPaciente);
+        }
+        if (fichaAnamneseView != null) {
+            fichaAnamneseView.atualizarAnamnesePorPacienteSelecionado(novoPaciente);
+        }
+        if (fichaDocumentosView != null) {
+            fichaDocumentosView.atualizarDocumentoPorPacienteSelecionado(novoPaciente);
+        }
+        if (fichaAgendamentoView != null) {
+            fichaAgendamentoView.atualizarAgendamentoPorPacienteSelecionado(novoPaciente);
+        }
+        if (fichaProntuarioView != null) {
+            fichaProntuarioView.atualizarProntuarioPorPaciente(novoPaciente);
+        }
 
         System.out.println("PERFIL DO PACIENTE ATUALIZADO!");
         System.out.println("==================================");
@@ -300,6 +333,7 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
     private void tblAnaminaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblAnaminaseActionPerformed
         System.out.println("Clicou na aba Anaminase");
         abaAtual = "Anaminase";
+        garantirAbaCarregada(abaAtual);
         cardlayout.show(MenuPrincipal, abaAtual);
         atualizarSelecao(tblAnaminase);
 
@@ -308,6 +342,7 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
     private void tblPerfilPacienteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblPerfilPacienteActionPerformed
         System.out.println("Clicou na aba Perfil Paciente");
         abaAtual = "PerfilPaciente";
+        garantirAbaCarregada(abaAtual);
         cardlayout.show(MenuPrincipal, abaAtual);
         atualizarSelecao(tblPerfilPaciente);
 
@@ -316,6 +351,7 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
     private void tblProntuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblProntuarioActionPerformed
         System.out.println("Clicou na aba Prontuario");
         abaAtual = "Prontuario";
+        garantirAbaCarregada(abaAtual);
         cardlayout.show(MenuPrincipal, abaAtual);
         atualizarSelecao(tblProntuario);
 
@@ -324,6 +360,7 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
     private void tblAgendamentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblAgendamentoActionPerformed
         System.out.println("Clicou na aba Agendamento");
         abaAtual = "Agendamento";
+        garantirAbaCarregada(abaAtual);
         cardlayout.show(MenuPrincipal, abaAtual);
         atualizarSelecao(tblAgendamento);
 
@@ -332,6 +369,7 @@ public class FichaMenuPrincipalPacienteView extends javax.swing.JPanel {
     private void tblDocumentosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblDocumentosActionPerformed
         System.out.println("Clicou na aba Documentos");
         abaAtual = "Documentos";
+        garantirAbaCarregada(abaAtual);
         cardlayout.show(MenuPrincipal, abaAtual);
         atualizarSelecao(tblDocumentos);
 

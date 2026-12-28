@@ -6,9 +6,12 @@ package com.mycompany.sistemaintegramind.View.Painel;
 
 import com.mycompany.sistemaintegramind.Model.dao.impl.AgendamentoJPA;
 import com.mycompany.sistemaintegramind.Model.dao.impl.PacienteJPA;
+import com.mycompany.sistemaintegramind.Model.dao.impl.PainelDashboardJPA;
+import com.mycompany.sistemaintegramind.Model.dto.PainelDashboardDTO;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
 import com.mycompany.sistemaintegramind.View.Componentes.Container;
 import com.mycompany.sistemaintegramind.util.Utilitarios.ImagemUtil;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Image;
 import java.math.BigDecimal;
@@ -16,6 +19,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.ImageIcon;
+import javax.swing.SwingWorker;
+import javax.swing.event.AncestorEvent;
+import javax.swing.event.AncestorListener;
 
 /**
  *
@@ -24,6 +30,13 @@ import javax.swing.ImageIcon;
 public class PainelView extends javax.swing.JPanel {
     
     private Usuarios usuarioLogado;
+
+    //2026-12-28 Guilherme: Referências dos 4 gráficos do dashboard do PainelView
+    private PainelGraficosCards.PagamentosDonutCard graficoPagamentos;
+    private PainelGraficosCards.EvolucaoFaturamentoCard graficoFaturamento;
+    private PainelGraficosCards.NovosPacientesCard graficoNovosPacientes;
+    private PainelGraficosCards.TaxaFaltasCancelamentosCard graficoFaltasCancelamentos;
+    private volatile boolean carregandoGraficos = false;
     
     //2026-12-11 Guilherme: Atualiza o usuário logado no painel de forma segura (aceita null no pré-carregamento)
     public void setUsuarioLogado(Usuarios usuarioLogado) {
@@ -41,8 +54,11 @@ public class PainelView extends javax.swing.JPanel {
         setUsuarioLogado(usuariologado);
         
         container6.setCardStyle();
+        //2026-12-28 Guilherme: Estilo de card branco para o 4º container de gráfico no grid 2x2
+        container7.setCardStyle();
         container8.setCardStyle();
         container9.setCardStyle();
+        inicializarGraficosDashboard();
         
         Color PacienteBgColor = new Color(179, 255, 193);
         Color HojeBgColor = new Color(179, 218, 255);
@@ -86,6 +102,84 @@ public class PainelView extends javax.swing.JPanel {
         );
     }
 
+    //2026-12-28 Guilherme: Monta os 4 gráficos no grid 2x2 (sem alterar os 4 cards superiores) e ativa atualização automática
+    private void inicializarGraficosDashboard() {
+        Runnable acaoAtualizar = this::atualizarGraficos;
+
+        graficoPagamentos = new PainelGraficosCards.PagamentosDonutCard(acaoAtualizar);
+        graficoFaturamento = new PainelGraficosCards.EvolucaoFaturamentoCard(acaoAtualizar);
+        graficoNovosPacientes = new PainelGraficosCards.NovosPacientesCard(acaoAtualizar);
+        graficoFaltasCancelamentos = new PainelGraficosCards.TaxaFaltasCancelamentosCard(acaoAtualizar);
+
+        container6.setLayout(new BorderLayout());
+        container6.add(graficoPagamentos, BorderLayout.CENTER);
+
+        container7.setLayout(new BorderLayout());
+        container7.add(graficoFaturamento, BorderLayout.CENTER);
+
+        container9.setLayout(new BorderLayout());
+        container9.add(graficoNovosPacientes, BorderLayout.CENTER);
+
+        container8.setLayout(new BorderLayout());
+        container8.add(graficoFaltasCancelamentos, BorderLayout.CENTER);
+
+        addAncestorListener(new AncestorListener() {
+            @Override
+            public void ancestorAdded(AncestorEvent event) {
+                atualizarGraficos();
+            }
+
+            @Override
+            public void ancestorRemoved(AncestorEvent event) {
+            }
+
+            @Override
+            public void ancestorMoved(AncestorEvent event) {
+            }
+        });
+    }
+
+    //2026-12-28 Guilherme: Carrega os dados dos 4 gráficos no banco em segundo plano para não travar a interface
+    public void atualizarGraficos() {
+        if (carregandoGraficos) {
+            return;
+        }
+        carregandoGraficos = true;
+
+        new SwingWorker<PainelDashboardDTO, Void>() {
+            @Override
+            protected PainelDashboardDTO doInBackground() {
+                PainelDashboardJPA dashboardJPA = new PainelDashboardJPA();
+                return dashboardJPA.carregarDadosDashboard();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    PainelDashboardDTO dados = get();
+                    if (dados != null) {
+                        if (graficoPagamentos != null) {
+                            graficoPagamentos.atualizarDados(dados);
+                        }
+                        if (graficoFaturamento != null) {
+                            graficoFaturamento.atualizarDados(dados);
+                        }
+                        if (graficoNovosPacientes != null) {
+                            graficoNovosPacientes.atualizarDados(dados);
+                        }
+                        if (graficoFaltasCancelamentos != null) {
+                            graficoFaltasCancelamentos.atualizarDados(dados);
+                        }
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                } finally {
+                    carregandoGraficos = false;
+                }
+            }
+        }.execute();
+    }
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -98,6 +192,7 @@ public class PainelView extends javax.swing.JPanel {
 
         circularIconLabelBeanInfo1 = new com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabelBeanInfo();
         container6 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
+        container7 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         container8 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         containerHoje = new com.mycompany.sistemaintegramind.View.Componentes.Container();
         jLabel3 = new javax.swing.JLabel();
@@ -139,7 +234,7 @@ public class PainelView extends javax.swing.JPanel {
         container6.setLayout(container6Layout);
         container6Layout.setHorizontalGroup(
             container6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 2207, Short.MAX_VALUE)
+            .addGap(0, 1103, Short.MAX_VALUE)
         );
         container6Layout.setVerticalGroup(
             container6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -149,12 +244,35 @@ public class PainelView extends javax.swing.JPanel {
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
-        gridBagConstraints.gridwidth = 4;
+        gridBagConstraints.gridwidth = 2;
         gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         gridBagConstraints.weightx = 1.0;
         gridBagConstraints.weighty = 1.0;
         add(container6, gridBagConstraints);
+
+        container7.setMinimumSize(new java.awt.Dimension(100, 300));
+
+        javax.swing.GroupLayout container7Layout = new javax.swing.GroupLayout(container7);
+        container7.setLayout(container7Layout);
+        container7Layout.setHorizontalGroup(
+            container7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 1104, Short.MAX_VALUE)
+        );
+        container7Layout.setVerticalGroup(
+            container7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 300, Short.MAX_VALUE)
+        );
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.gridwidth = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.weighty = 1.0;
+        add(container7, gridBagConstraints);
 
         container8.setMinimumSize(new java.awt.Dimension(100, 300));
 
@@ -212,6 +330,7 @@ public class PainelView extends javax.swing.JPanel {
         circularIconLabel3.setShadowColor(new java.awt.Color(102, 102, 102));
         circularIconLabel3.setPreferredSize(new java.awt.Dimension(100, 100));
 
+        //2026-12-28 Guilherme: Layout do card Hoje padronizado com o card Pacientes
         javax.swing.GroupLayout containerHojeLayout = new javax.swing.GroupLayout(containerHoje);
         containerHoje.setLayout(containerHojeLayout);
         containerHojeLayout.setHorizontalGroup(
@@ -219,31 +338,26 @@ public class PainelView extends javax.swing.JPanel {
             .addGroup(containerHojeLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(circularIconLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(containerHojeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(containerHojeLayout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(containerHojeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblTotalAgendamentosDoDia, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel3)))
-                    .addGroup(containerHojeLayout.createSequentialGroup()
-                        .addGap(50, 50, 50)
-                        .addComponent(jLabel14)))
-                .addContainerGap(162, Short.MAX_VALUE))
+                    .addComponent(jLabel14)
+                    .addComponent(jLabel3)
+                    .addComponent(lblTotalAgendamentosDoDia, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         containerHojeLayout.setVerticalGroup(
-            containerHojeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            containerHojeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
             .addGroup(containerHojeLayout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addComponent(jLabel3)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(lblTotalAgendamentosDoDia)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(jLabel14)
-                .addContainerGap())
-            .addGroup(containerHojeLayout.createSequentialGroup()
-                .addGap(14, 14, 14)
-                .addComponent(circularIconLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(containerHojeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(containerHojeLayout.createSequentialGroup()
+                        .addComponent(jLabel3)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(lblTotalAgendamentosDoDia)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel14))
+                    .addComponent(circularIconLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(12, 12, 12))
         );
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -287,42 +401,34 @@ public class PainelView extends javax.swing.JPanel {
         circularIconLabel4.setShadowColor(new java.awt.Color(102, 102, 102));
         circularIconLabel4.setPreferredSize(new java.awt.Dimension(100, 100));
 
+        //2026-12-28 Guilherme: Layout do card Receita padronizado com o card Pacientes
         javax.swing.GroupLayout containerReceitaLayout = new javax.swing.GroupLayout(containerReceita);
         containerReceita.setLayout(containerReceitaLayout);
         containerReceitaLayout.setHorizontalGroup(
             containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(containerReceitaLayout.createSequentialGroup()
-                .addGap(14, 14, 14)
+                .addContainerGap()
                 .addComponent(circularIconLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel17)
                     .addComponent(jLabel5)
                     .addComponent(lblFaturamento, javax.swing.GroupLayout.PREFERRED_SIZE, 205, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(199, Short.MAX_VALUE))
-            .addGroup(containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, containerReceitaLayout.createSequentialGroup()
-                    .addContainerGap(292, Short.MAX_VALUE)
-                    .addComponent(jLabel17)
-                    .addGap(122, 122, 122)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         containerReceitaLayout.setVerticalGroup(
-            containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
             .addGroup(containerReceitaLayout.createSequentialGroup()
-                .addGroup(containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addGroup(containerReceitaLayout.createSequentialGroup()
-                        .addGap(28, 28, 28)
                         .addComponent(jLabel5)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblFaturamento))
-                    .addGroup(containerReceitaLayout.createSequentialGroup()
-                        .addContainerGap()
-                        .addComponent(circularIconLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(52, Short.MAX_VALUE))
-            .addGroup(containerReceitaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, containerReceitaLayout.createSequentialGroup()
-                    .addContainerGap(140, Short.MAX_VALUE)
-                    .addComponent(jLabel17)
-                    .addGap(10, 10, 10)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(lblFaturamento)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel17))
+                    .addComponent(circularIconLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(12, 12, 12))
         );
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -366,34 +472,34 @@ public class PainelView extends javax.swing.JPanel {
         circularIconLabel5.setShadowColor(new java.awt.Color(102, 102, 102));
         circularIconLabel5.setPreferredSize(new java.awt.Dimension(100, 100));
 
+        //2026-12-28 Guilherme: Layout do card Pendentes padronizado com o card Pacientes
         javax.swing.GroupLayout containerPendentesLayout = new javax.swing.GroupLayout(containerPendentes);
         containerPendentes.setLayout(containerPendentesLayout);
         containerPendentesLayout.setHorizontalGroup(
             containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(containerPendentesLayout.createSequentialGroup()
-                .addGap(14, 14, 14)
+                .addContainerGap()
                 .addComponent(circularIconLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel16)
                     .addComponent(jLabel7)
-                    .addComponent(lblPendente, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel16))
-                .addContainerGap(151, Short.MAX_VALUE))
+                    .addComponent(lblPendente, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         containerPendentesLayout.setVerticalGroup(
-            containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
             .addGroup(containerPendentesLayout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addGroup(containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(containerPendentesLayout.createSequentialGroup()
-                        .addComponent(circularIconLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(containerPendentesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addGroup(containerPendentesLayout.createSequentialGroup()
                         .addComponent(jLabel7)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(lblPendente)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel16))))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel16))
+                    .addComponent(circularIconLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(12, 12, 12))
         );
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -667,6 +773,7 @@ public class PainelView extends javax.swing.JPanel {
     private com.mycompany.sistemaintegramind.util.Utilitarios.CircularIconLabelBeanInfo circularIconLabelBeanInfo1;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container4;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container6;
+    private com.mycompany.sistemaintegramind.View.Componentes.Container container7;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container8;
     private com.mycompany.sistemaintegramind.View.Componentes.Container container9;
     private com.mycompany.sistemaintegramind.View.Componentes.Container containerHoje;
