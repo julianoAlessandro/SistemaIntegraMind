@@ -8,6 +8,7 @@ import com.mycompany.sistemaintegramind.SegurancaLicenca.LicencaService;
 import com.mycompany.sistemaintegramind.View.Login.LoginView;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.LicencaTelasDesignUtil;
 
 /**
  *
@@ -22,6 +23,8 @@ public class ValidarTokenView extends javax.swing.JFrame {
      */
     public ValidarTokenView() {
         initComponents();
+        //2026-12-29 Guilherme: Aplica o design visual moderno da tela de ativação sem alterar a lógica
+        LicencaTelasDesignUtil.aplicarEstiloValidarToken(this, txtAreaToken, jScrollPane1, btnAtivarLicenca);
     }
 
     /**
