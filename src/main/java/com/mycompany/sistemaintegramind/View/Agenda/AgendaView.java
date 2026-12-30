@@ -135,6 +135,15 @@ public class AgendaView extends javax.swing.JPanel {
     }
 
     //========================2026-09-11 Juliano: Métodos necessários para trabalhar ao longo do arquivo AgendaView.java(INICIO)=========================
+  
+    //2026-12-30 Juliano: Atualizando os pacientes da Agenda
+    public void atualizarPacientesAgenda() {
+
+        carregarPacientes();
+        carregarPacientesFiltro();
+
+    }
+
     private void carregarPacientes() {
         PacienteJPA pacientejpa = new PacienteJPA();
         List<Paciente> carregarListaPacientes = pacientejpa.listarPacientes();

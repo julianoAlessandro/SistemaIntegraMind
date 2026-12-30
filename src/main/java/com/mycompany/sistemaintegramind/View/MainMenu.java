@@ -93,7 +93,11 @@ public class MainMenu extends javax.swing.JFrame {
         MenuPrincipal.add(painelView, "Painel");
         MenuPrincipal.add(new PacienteView(), "Pacientes");
         MenuPrincipal.add(new DashboardView(), "Dashboard");
-        MenuPrincipal.add(new AgendaView(), "Agenda");
+
+        //2026-12-30 Juliano: Armazenando a instância da Agenda
+        agenda = new AgendaView();
+        MenuPrincipal.add(agenda, "Agenda");
+
         financeiro = new FinanceiroView();
         MenuPrincipal.add(new FinanceiroView(), "Financeiro");
         MenuPrincipal.add(new RecursoView(), "Recursos");
@@ -393,116 +397,116 @@ public class MainMenu extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }// </editor-fold>//GEN-END:initComponents
 
-        //2025-12-22 Guilherme: Configura efeitos visuais de hover, clique e seleção para botões do menu
-        private void configurarHover(JButton botao) {
-            //2025-12-22 Guilherme: Ajusta o tamanho do ícone do botão
-            ajustarIcone(botao, 30, 30);
+    //2025-12-22 Guilherme: Configura efeitos visuais de hover, clique e seleção para botões do menu
+    private void configurarHover(JButton botao) {
+        //2025-12-22 Guilherme: Ajusta o tamanho do ícone do botão
+        ajustarIcone(botao, 30, 30);
 
-            //2025-12-22 Guilherme: Define a cor de fundo quando o mouse passa sobre o botão
-            Color corFundoHover = new Color(255, 255, 255, 45);
+        //2025-12-22 Guilherme: Define a cor de fundo quando o mouse passa sobre o botão
+        Color corFundoHover = new Color(255, 255, 255, 45);
 
-            //2025-12-22 Guilherme: Define a cor de fundo quando o botão é clicado
-            Color corFundoClick = new Color(255, 255, 255, 80);
+        //2025-12-22 Guilherme: Define a cor de fundo quando o botão é clicado
+        Color corFundoClick = new Color(255, 255, 255, 80);
 
-            //2025-12-22 Guilherme: Guarda a fonte normal do botão
-            java.awt.Font fonteNormal = botao.getFont().deriveFont(java.awt.Font.PLAIN);
+        //2025-12-22 Guilherme: Guarda a fonte normal do botão
+        java.awt.Font fonteNormal = botao.getFont().deriveFont(java.awt.Font.PLAIN);
 
-            //2025-12-22 Guilherme: Cria a versão em negrito da fonte do botão
-            java.awt.Font fonteBold = botao.getFont().deriveFont(java.awt.Font.BOLD);
+        //2025-12-22 Guilherme: Cria a versão em negrito da fonte do botão
+        java.awt.Font fonteBold = botao.getFont().deriveFont(java.awt.Font.BOLD);
 
-            //2025-12-22 Guilherme: Remove o preenchimento padrão do botão
-            botao.setContentAreaFilled(false);
+        //2025-12-22 Guilherme: Remove o preenchimento padrão do botão
+        botao.setContentAreaFilled(false);
 
-            //2025-12-22 Guilherme: Remove o destaque de foco do botão
-            botao.setFocusPainted(false);
+        //2025-12-22 Guilherme: Remove o destaque de foco do botão
+        botao.setFocusPainted(false);
 
-            //2025-12-22 Guilherme: Remove a borda padrão do botão
-            botao.setBorderPainted(false);
+        //2025-12-22 Guilherme: Remove a borda padrão do botão
+        botao.setBorderPainted(false);
 
-            //2025-12-22 Guilherme: Define o botão como não opaco para permitir transparência
-            botao.setOpaque(false);
+        //2025-12-22 Guilherme: Define o botão como não opaco para permitir transparência
+        botao.setOpaque(false);
 
-            //2025-12-22 Guilherme: Altera o cursor para mão ao passar sobre o botão
-            botao.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        //2025-12-22 Guilherme: Altera o cursor para mão ao passar sobre o botão
+        botao.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
-            //2025-12-22 Guilherme: Define margens internas do botão
-            botao.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        //2025-12-22 Guilherme: Define margens internas do botão
+        botao.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 10, 0, 10));
 
-            //2025-12-22 Guilherme: Aplica uma UI personalizada para controlar o desenho do botão
-            botao.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
-                @Override
-                public void update(java.awt.Graphics g, javax.swing.JComponent c) {
-                    //2025-12-22 Guilherme: Cria um contexto gráfico 2D para renderização avançada
-                    java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+        //2025-12-22 Guilherme: Aplica uma UI personalizada para controlar o desenho do botão
+        botao.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
+            @Override
+            public void update(java.awt.Graphics g, javax.swing.JComponent c) {
+                //2025-12-22 Guilherme: Cria um contexto gráfico 2D para renderização avançada
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
 
-                    //2025-12-22 Guilherme: Ativa suavização de bordas (antialiasing)
-                    g2.setRenderingHint(
-                            java.awt.RenderingHints.KEY_ANTIALIASING,
-                            java.awt.RenderingHints.VALUE_ANTIALIAS_ON
-                    );
-
-                    // Verifica se o botão atual está selecionado na barra lateral principal
-                    boolean selecionado = (botao == botaoSelecionado);
-
-                    if (selecionado) {
-                        // Destaque visual da aba ativa: fundo esmeralda claro + borda suave + barra indicadora lateral
-                        g2.setColor(new Color(22, 138, 76, 215));
-                        g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
-                        g2.setColor(new Color(134, 239, 172, 140));
-                        g2.drawRoundRect(2, 3, c.getWidth() - 11, c.getHeight() - 7, 14, 14);
-                        g2.setColor(new Color(134, 239, 172));
-                        g2.fillRoundRect(2, 10, 4, c.getHeight() - 20, 4, 4);
-                    } else if (botao.getModel().isPressed()) {
-                        g2.setColor(corFundoClick);
-                        g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
-                    } else if (botao.getModel().isRollover()) {
-                        g2.setColor(corFundoHover);
-                        g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
-                    }
-
-                    //2025-12-22 Guilherme: Altera a fonte para negrito se estiver selecionado
-                    botao.setFont(selecionado ? fonteBold : fonteNormal);
-
-                    //2025-12-22 Guilherme: Libera os recursos gráficos criados
-                    g2.dispose();
-
-                    //2025-12-22 Guilherme: Chama a pintura padrão do componente
-                    super.paint(g, c);
-                }
-            });
-        }
-
-        //2025-12-22 Guilherme: Red.mensiona o ícone do botão mantendo a qualidade da imagem
-        private void ajustarIcone(javax.swing.JButton botao, int largura, int altura) {
-            //2025-12-22 Guilherme: Verifica se o botão possui um ícone definido
-            if (botao.getIcon() != null) {
-                //2025-12-22 Guilherme: Extrai a imagem do ImageIcon atual
-                java.awt.Image img = ((javax.swing.ImageIcon) botao.getIcon()).getImage();
-
-                //2025-12-22 Guilherme: Redimensiona a imagem com suavização
-                java.awt.Image novaImg = img.getScaledInstance(
-                        largura, altura, java.awt.Image.SCALE_SMOOTH
+                //2025-12-22 Guilherme: Ativa suavização de bordas (antialiasing)
+                g2.setRenderingHint(
+                        java.awt.RenderingHints.KEY_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                //2025-12-22 Guilherme: Define o novo ícone redimensionado no botão
-                botao.setIcon(new javax.swing.ImageIcon(novaImg));
-            }
-        }
+                // Verifica se o botão atual está selecionado na barra lateral principal
+                boolean selecionado = (botao == botaoSelecionado);
 
-        private void selecionarAbaMenu(JButton botaoAtivo) {
-            this.botaoSelecionado = botaoAtivo;
-            JButton[] botoesMenu = {tblPainel, tblPacientes, tblAgenda, tblFinanceiro, tblRecursos, tblConfiguracoes};
-            for (JButton btn : botoesMenu) {
-                if (btn != null) {
-                    btn.repaint();
+                if (selecionado) {
+                    // Destaque visual da aba ativa: fundo esmeralda claro + borda suave + barra indicadora lateral
+                    g2.setColor(new Color(22, 138, 76, 215));
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
+                    g2.setColor(new Color(134, 239, 172, 140));
+                    g2.drawRoundRect(2, 3, c.getWidth() - 11, c.getHeight() - 7, 14, 14);
+                    g2.setColor(new Color(134, 239, 172));
+                    g2.fillRoundRect(2, 10, 4, c.getHeight() - 20, 4, 4);
+                } else if (botao.getModel().isPressed()) {
+                    g2.setColor(corFundoClick);
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
+                } else if (botao.getModel().isRollover()) {
+                    g2.setColor(corFundoHover);
+                    g2.fillRoundRect(2, 3, c.getWidth() - 10, c.getHeight() - 6, 14, 14);
                 }
+
+                //2025-12-22 Guilherme: Altera a fonte para negrito se estiver selecionado
+                botao.setFont(selecionado ? fonteBold : fonteNormal);
+
+                //2025-12-22 Guilherme: Libera os recursos gráficos criados
+                g2.dispose();
+
+                //2025-12-22 Guilherme: Chama a pintura padrão do componente
+                super.paint(g, c);
+            }
+        });
+    }
+
+    //2025-12-22 Guilherme: Red.mensiona o ícone do botão mantendo a qualidade da imagem
+    private void ajustarIcone(javax.swing.JButton botao, int largura, int altura) {
+        //2025-12-22 Guilherme: Verifica se o botão possui um ícone definido
+        if (botao.getIcon() != null) {
+            //2025-12-22 Guilherme: Extrai a imagem do ImageIcon atual
+            java.awt.Image img = ((javax.swing.ImageIcon) botao.getIcon()).getImage();
+
+            //2025-12-22 Guilherme: Redimensiona a imagem com suavização
+            java.awt.Image novaImg = img.getScaledInstance(
+                    largura, altura, java.awt.Image.SCALE_SMOOTH
+            );
+
+            //2025-12-22 Guilherme: Define o novo ícone redimensionado no botão
+            botao.setIcon(new javax.swing.ImageIcon(novaImg));
+        }
+    }
+
+    private void selecionarAbaMenu(JButton botaoAtivo) {
+        this.botaoSelecionado = botaoAtivo;
+        JButton[] botoesMenu = {tblPainel, tblPacientes, tblAgenda, tblFinanceiro, tblRecursos, tblConfiguracoes};
+        for (JButton btn : botoesMenu) {
+            if (btn != null) {
+                btn.repaint();
             }
         }
+    }
 
-        private void tblConfiguracoesActionPerformed(java.awt.event.ActionEvent evt) {
-            cardlayout.show(MenuPrincipal, "Configuracoes");
-            selecionarAbaMenu(tblConfiguracoes);
-        }
+    private void tblConfiguracoesActionPerformed(java.awt.event.ActionEvent evt) {
+        cardlayout.show(MenuPrincipal, "Configuracoes");
+        selecionarAbaMenu(tblConfiguracoes);
+    }
 
     private void txtNomeProdutoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeProdutoActionPerformed
         // TODO add your handling code here:
@@ -544,6 +548,11 @@ public class MainMenu extends javax.swing.JFrame {
     }//GEN-LAST:event_tblRecursosActionPerformed
 
     private void tblAgendaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tblAgendaActionPerformed
+        //2026-12-30 Juliano: Atualizando os pacientes da Agenda
+        if (agenda != null) {
+            agenda.atualizarPacientesAgenda();
+        }
+
         cardlayout.show(MenuPrincipal, "Agenda");
 
         selecionarAbaMenu(tblAgenda);
@@ -665,140 +674,140 @@ public class MainMenu extends javax.swing.JFrame {
 
     }//GEN-LAST:event_btnBackupActionPerformed
 
-        /**
-         * @param args the command line arguments
-         */
-        public static void main(String args[]) {
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
 
-            try {
+        try {
 
-                UIManager.put("Component.minimumHeight", 35);
-                // --- CUSTOMIZAÇÃO GLOBAL ---
+            UIManager.put("Component.minimumHeight", 35);
+            // --- CUSTOMIZAÇÃO GLOBAL ---
 
-                // Configurações Globais para TODAS as JTables do sistema
-                UIManager.put("Table.rowHeight", 35);
-                UIManager.put("Table.showHorizontalLines", true);
-                UIManager.put("Table.showVerticalLines", false);
-                UIManager.put("Table.selectionBackground", new Color(100, 149, 237));
+            // Configurações Globais para TODAS as JTables do sistema
+            UIManager.put("Table.rowHeight", 35);
+            UIManager.put("Table.showHorizontalLines", true);
+            UIManager.put("Table.showVerticalLines", false);
+            UIManager.put("Table.selectionBackground", new Color(100, 149, 237));
 
-                // Configurações do Cabeçalho
-                UIManager.put("TableHeader.background", new Color(58, 110, 242));
-                UIManager.put("TableHeader.foreground", Color.WHITE);
-                UIManager.put("TableHeader.font", new Font("Segoe UI Semibold", Font.BOLD, 14));
-                UIManager.put("TableHeader.height", 40);
+            // Configurações do Cabeçalho
+            UIManager.put("TableHeader.background", new Color(58, 110, 242));
+            UIManager.put("TableHeader.foreground", Color.WHITE);
+            UIManager.put("TableHeader.font", new Font("Segoe UI Semibold", Font.BOLD, 14));
+            UIManager.put("TableHeader.height", 40);
 
-                // Define a fonte padrão para campos de texto, campos de senha, etc. 
-                UIManager.put("TextField.font", new Font("Segoe UI", Font.PLAIN, 14));
-                UIManager.put("PasswordField.font", new Font("Segoe UI", Font.PLAIN, 14));
+            // Define a fonte padrão para campos de texto, campos de senha, etc. 
+            UIManager.put("TextField.font", new Font("Segoe UI", Font.PLAIN, 14));
+            UIManager.put("PasswordField.font", new Font("Segoe UI", Font.PLAIN, 14));
 
-                //2025-12-22 Guilherme: Define a cor do underline globalmente
-                UIManager.put("TabbedPane.underlineColor", new Color(58, 58, 191));
+            //2025-12-22 Guilherme: Define a cor do underline globalmente
+            UIManager.put("TabbedPane.underlineColor", new Color(58, 58, 191));
 
-                //UIManager.put("TabbedPane.inactiveUnderlineColor", new Color(200, 200, 200, 0)); // Linha transparente se não estiver selecionada
-                UIManager.put("TabbedPane.font", new Font("Segoe UI", Font.BOLD, 18));
+            //UIManager.put("TabbedPane.inactiveUnderlineColor", new Color(200, 200, 200, 0)); // Linha transparente se não estiver selecionada
+            UIManager.put("TabbedPane.font", new Font("Segoe UI", Font.BOLD, 18));
 
-                // 2025-12-22 Guilherme: texto da aba selecionada tenha uma fonte diferente (ex: maior)
-                UIManager.put("TabbedPane.selectedFont", new Font("Segoe UI", Font.BOLD, 18));
-                UIManager.put("TabbedPane.selectedForeground", new Color(58, 58, 191));
+            // 2025-12-22 Guilherme: texto da aba selecionada tenha uma fonte diferente (ex: maior)
+            UIManager.put("TabbedPane.selectedFont", new Font("Segoe UI", Font.BOLD, 18));
+            UIManager.put("TabbedPane.selectedForeground", new Color(58, 58, 191));
 
-                //2025-12-22 Guilherme: Arredondamento Geral (Botões, Inputs, Tabelas)
-                UIManager.put("Component.arc", 12);
-                UIManager.put("Button.arc", 12);
-                UIManager.put("TextComponent.arc", 12);
+            //2025-12-22 Guilherme: Arredondamento Geral (Botões, Inputs, Tabelas)
+            UIManager.put("Component.arc", 12);
+            UIManager.put("Button.arc", 12);
+            UIManager.put("TextComponent.arc", 12);
 
-                //2025-12-22 Guilherme: JTABLE (Tabelas)
-                UIManager.put("Table.showHorizontalLines", true);
-                UIManager.put("Table.showVerticalLines", false); // Visual moderno sem linhas verticais
-                UIManager.put("Table.intercellSpacing", new Dimension(0, 1));
-                UIManager.put("Table.rowHeight", 35); // Linhas mais altas (melhor leitura)
-                UIManager.put("Table.selectionBackground", new Color(58, 58, 191, 40)); // Azul suave
-                UIManager.put("Table.selectionForeground", Color.BLACK);
-                UIManager.put("TableHeader.background", new Color(245, 245, 250));
-                UIManager.put("TableHeader.font", new Font("Segoe UI", Font.BOLD, 12));
-                UIManager.put("TableHeader.separatorColor", new Color(220, 220, 220));
+            //2025-12-22 Guilherme: JTABLE (Tabelas)
+            UIManager.put("Table.showHorizontalLines", true);
+            UIManager.put("Table.showVerticalLines", false); // Visual moderno sem linhas verticais
+            UIManager.put("Table.intercellSpacing", new Dimension(0, 1));
+            UIManager.put("Table.rowHeight", 35); // Linhas mais altas (melhor leitura)
+            UIManager.put("Table.selectionBackground", new Color(58, 58, 191, 40)); // Azul suave
+            UIManager.put("Table.selectionForeground", Color.BLACK);
+            UIManager.put("TableHeader.background", new Color(245, 245, 250));
+            UIManager.put("TableHeader.font", new Font("Segoe UI", Font.BOLD, 12));
+            UIManager.put("TableHeader.separatorColor", new Color(220, 220, 220));
 
-                //2025-12-22 Guilherme: JTEXTFIELD (Campos de Texto)
-                UIManager.put("TextComponent.placeholderForeground", new Color(180, 180, 180));
-                UIManager.put("TextField.padding", new Insets(5, 10, 5, 10)); // Espaçamento interno (Padding)
-                UIManager.put("TextField.focusedBackground", Color.WHITE);
+            //2025-12-22 Guilherme: JTEXTFIELD (Campos de Texto)
+            UIManager.put("TextComponent.placeholderForeground", new Color(180, 180, 180));
+            UIManager.put("TextField.padding", new Insets(5, 10, 5, 10)); // Espaçamento interno (Padding)
+            UIManager.put("TextField.focusedBackground", Color.WHITE);
 
-                //2025-12-22 Guilherme: SCROLLBAR (Barras de Rolagem modernas)
-                UIManager.put("ScrollBar.thumbArc", 999);
-                UIManager.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
-                UIManager.put("ScrollBar.width", 12);
+            //2025-12-22 Guilherme: SCROLLBAR (Barras de Rolagem modernas)
+            UIManager.put("ScrollBar.thumbArc", 999);
+            UIManager.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
+            UIManager.put("ScrollBar.width", 12);
 
-                //2025-12-22 Guilherme: Ativa o tema claro (ou FlatDarkLaf para tema escuro)
-                com.formdev.flatlaf.FlatLightLaf.setup();
-            } catch (Exception ex) {
-                System.err.println("Falha ao inicializar o Look and Feel");
-            }
+            //2025-12-22 Guilherme: Ativa o tema claro (ou FlatDarkLaf para tema escuro)
+            com.formdev.flatlaf.FlatLightLaf.setup();
+        } catch (Exception ex) {
+            System.err.println("Falha ao inicializar o Look and Feel");
+        }
 
-            java.awt.EventQueue.invokeLater(() -> {
+        java.awt.EventQueue.invokeLater(() -> {
+            //new MainMenu().setVisible(true);
+        });
+        //</editor-fold>
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+
                 //new MainMenu().setVisible(true);
-            });
-            //</editor-fold>
-            //</editor-fold>
+            }
+        });
 
-            /* Create and display the form */
-            java.awt.EventQueue.invokeLater(new Runnable() {
-                @Override
-                public void run() {
+        //2026-11-28 Juliano: Iniciando primeiro a validação da licença
+        javax.swing.SwingUtilities.invokeLater(() -> {
 
-                    //new MainMenu().setVisible(true);
-                }
-            });
+            //2026-11-28 Juliano:Buscando uma licença valida no sistema 
+            LicencaRepository repository = new LicencaRepository();
+            LicencaService service = new LicencaService();
 
-            //2026-11-28 Juliano: Iniciando primeiro a validação da licença
-            javax.swing.SwingUtilities.invokeLater(() -> {
+            //2026-11-28 Juliano: Retorna o objeto da licenca que eu quero para poder confirmar se a licenca é valida ou nao 
+            Licenca licenca = repository.buscarLicenca();
+            long diasrestantes = service.calcularDiasRestantes(licenca);
 
-                //2026-11-28 Juliano:Buscando uma licença valida no sistema 
-                LicencaRepository repository = new LicencaRepository();
-                LicencaService service = new LicencaService();
+            //2026-12-03 Juliano: Verifica a validade da licença
+            if (service.verificarLicenca(licenca)) {
 
-                //2026-11-28 Juliano: Retorna o objeto da licenca que eu quero para poder confirmar se a licenca é valida ou nao 
-                Licenca licenca = repository.buscarLicenca();
-                long diasrestantes = service.calcularDiasRestantes(licenca);
+                // Garante a criação do usuário padrão (admin/admin) apenas se não houver nenhum usuário no banco
+                new com.mycompany.sistemaintegramind.Model.Service.UsuarioAdminService().garantirUsuarioPadrao();
 
-                //2026-12-03 Juliano: Verifica a validade da licença
-                if (service.verificarLicenca(licenca)) {
+                JFrame frame = new JFrame("IntegraMIND");
 
-                    // Garante a criação do usuário padrão (admin/admin) apenas se não houver nenhum usuário no banco
-                    new com.mycompany.sistemaintegramind.Model.Service.UsuarioAdminService().garantirUsuarioPadrao();
+                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                frame.setContentPane(new LoginView());
+                frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
 
-                    JFrame frame = new JFrame("IntegraMIND");
+                //2026-11-28 Juliano: Inicia o gerenciamento dos avisos
+                GerenciadorAvisosLicenca gerenciadorAvisos = new GerenciadorAvisosLicenca(service, licenca);
+                gerenciadorAvisos.iniciar();
 
-                    frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                    frame.setContentPane(new LoginView());
-                    frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-                    frame.setLocationRelativeTo(null);
-                    frame.setVisible(true);
+            } else {
 
-                    //2026-11-28 Juliano: Inicia o gerenciamento dos avisos
-                    GerenciadorAvisosLicenca gerenciadorAvisos = new GerenciadorAvisosLicenca(service, licenca);
-                    gerenciadorAvisos.iniciar();
+                //2026-11-28 Juliano: Veirfica se a licença expirou abrindo a tela de expiração
+                if (licenca != null && diasrestantes < 0) {
+
+                    LicencaExpirouView licencaexpirou = new LicencaExpirouView();
+                    licencaexpirou.setLocationRelativeTo(null);
+                    licencaexpirou.setVisible(true);
 
                 } else {
 
-                    //2026-11-28 Juliano: Veirfica se a licença expirou abrindo a tela de expiração
-                    if (licenca != null && diasrestantes < 0) {
+                    //2026-12-03 Juliano: Sem licença ou licença inválida
+                    ValidarTokenView telaAtivacao = new ValidarTokenView();
 
-                        LicencaExpirouView licencaexpirou = new LicencaExpirouView();
-                        licencaexpirou.setLocationRelativeTo(null);
-                        licencaexpirou.setVisible(true);
-
-                    } else {
-
-                        //2026-12-03 Juliano: Sem licença ou licença inválida
-                        ValidarTokenView telaAtivacao = new ValidarTokenView();
-
-                        telaAtivacao.setLocationRelativeTo(null);
-                        telaAtivacao.setVisible(true);
-                    }
+                    telaAtivacao.setLocationRelativeTo(null);
+                    telaAtivacao.setVisible(true);
                 }
+            }
 
-            });
+        });
 
-        }
+    }
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
