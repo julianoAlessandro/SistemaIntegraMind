@@ -21,6 +21,9 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.Collections;
 import java.util.List;
@@ -48,6 +51,17 @@ public final class PainelGraficosCards {
     private static final Color DIVISORIA_COR = new Color(234, 239, 237);
 
     private static final Locale LOCALE_BR = new Locale("pt", "BR");
+    private static final DecimalFormatSymbols SYMBOLS_BR = new DecimalFormatSymbols(LOCALE_BR);
+
+    //2027-01-01 Guilherme: Limiares em BigDecimal para formatação compacta sem perda de precisão ou overflow de long/double
+    private static final BigDecimal MIL = new BigDecimal("1000");
+    private static final BigDecimal DEZ_MIL = new BigDecimal("10000");
+    private static final BigDecimal MILHAO = new BigDecimal("1000000");
+    private static final BigDecimal BILHAO = new BigDecimal("1000000000");
+    private static final BigDecimal TRILHAO = new BigDecimal("1000000000000");
+    private static final BigDecimal QUADRILHAO = new BigDecimal("1000000000000000");
+    private static final BigDecimal CEM = new BigDecimal("100");
+    private static final BigDecimal FATOR_FOLGA = new BigDecimal("1.15");
 
     private PainelGraficosCards() {
     }
@@ -65,35 +79,110 @@ public final class PainelGraficosCards {
         return NumberFormat.getCurrencyInstance(LOCALE_BR).format(v);
     }
 
-    //2026-12-28 Guilherme: Formata valores monetários compactos para o eixo Y e badge (ex: R$ 4.850)
-    private static String formatarMoedaInteira(double valor) {
+    //2027-01-01 Guilherme: Formata valores monetários inteiros diretamente via BigDecimal (sem Math.round(double) nem overflow)
+    private static String formatarMoedaInteira(BigDecimal valor) {
+        BigDecimal v = valor != null ? valor.setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         NumberFormat nf = NumberFormat.getCurrencyInstance(LOCALE_BR);
         nf.setMaximumFractionDigits(0);
         nf.setMinimumFractionDigits(0);
-        return nf.format(Math.round(valor));
+        return nf.format(v);
     }
 
-    //2026-12-28 Guilherme: Calcula passo arredondado bonito para eixos numéricos
-    private static double calcularPassoBonito(double maximo, int divisoes, double passoMinimo) {
-        if (maximo <= 0) {
+    //2027-01-01 Guilherme: Formata um número reduzido com até 1 casa decimal no padrão pt-BR (removendo ",0")
+    private static String formatarNumeroCurto(BigDecimal reduzido) {
+        BigDecimal abs = reduzido.abs();
+        int casas = abs.compareTo(CEM) >= 0 ? 0 : 1;
+        BigDecimal arredondado = reduzido.setScale(casas, RoundingMode.HALF_UP);
+        if (arredondado.stripTrailingZeros().scale() <= 0) {
+            DecimalFormat dfInt = new DecimalFormat("#,##0", SYMBOLS_BR);
+            return dfInt.format(arredondado.setScale(0, RoundingMode.HALF_UP));
+        }
+        DecimalFormat dfDec = new DecimalFormat("#,##0.0", SYMBOLS_BR);
+        return dfDec.format(arredondado);
+    }
+
+    //2027-01-01 Guilherme: Formata valores monetários grandes de forma compacta (R$ 250 mil, R$ 1,5 mi, R$ 2,4 bi, R$ 1,2 tri)
+    private static String formatarMoedaCompacta(BigDecimal valor, boolean incluirCentavosSePequeno) {
+        BigDecimal v = valor != null ? valor : BigDecimal.ZERO;
+        BigDecimal abs = v.abs();
+        if (abs.compareTo(DEZ_MIL) < 0) {
+            return incluirCentavosSePequeno ? formatarMoeda(v) : formatarMoedaInteira(v);
+        }
+        if (abs.compareTo(MILHAO) < 0) {
+            return "R$ " + formatarNumeroCurto(v.divide(MIL, 4, RoundingMode.HALF_UP)) + " mil";
+        }
+        if (abs.compareTo(BILHAO) < 0) {
+            return "R$ " + formatarNumeroCurto(v.divide(MILHAO, 4, RoundingMode.HALF_UP)) + " mi";
+        }
+        if (abs.compareTo(TRILHAO) < 0) {
+            return "R$ " + formatarNumeroCurto(v.divide(BILHAO, 4, RoundingMode.HALF_UP)) + " bi";
+        }
+        if (abs.compareTo(QUADRILHAO) < 0) {
+            return "R$ " + formatarNumeroCurto(v.divide(TRILHAO, 4, RoundingMode.HALF_UP)) + " tri";
+        }
+        DecimalFormat dfSci = new DecimalFormat("0.##E0", SYMBOLS_BR);
+        return "R$ " + dfSci.format(v);
+    }
+
+    //2027-01-01 Guilherme: Formata contagens inteiras com suporte a números grandes em long sem cortar eixos ou barras
+    private static String formatarInteiroCompacto(long valor) {
+        long abs = Math.abs(valor);
+        if (abs < 10_000L) {
+            return NumberFormat.getIntegerInstance(LOCALE_BR).format(valor);
+        }
+        BigDecimal bd = BigDecimal.valueOf(valor);
+        if (abs < 1_000_000L) {
+            return formatarNumeroCurto(bd.divide(MIL, 4, RoundingMode.HALF_UP)) + " mil";
+        }
+        if (abs < 1_000_000_000L) {
+            return formatarNumeroCurto(bd.divide(MILHAO, 4, RoundingMode.HALF_UP)) + " mi";
+        }
+        return formatarNumeroCurto(bd.divide(BILHAO, 4, RoundingMode.HALF_UP)) + " bi";
+    }
+
+    //2027-01-01 Guilherme: Calcula passo bonito em BigDecimal (preciso para qualquer ordem de grandeza, sem limite de double/long)
+    private static BigDecimal calcularPassoBonitoBigDecimal(BigDecimal maximo, int divisoes, BigDecimal passoMinimo) {
+        if (maximo == null || maximo.compareTo(BigDecimal.ZERO) <= 0) {
             return passoMinimo;
         }
-        double bruto = maximo / divisoes;
-        double magnitude = Math.pow(10, Math.floor(Math.log10(bruto)));
-        double normalizado = bruto / magnitude;
-        double multiplicador;
-        if (normalizado <= 1.0) {
-            multiplicador = 1.0;
-        } else if (normalizado <= 2.0) {
-            multiplicador = 2.0;
-        } else if (normalizado <= 2.5) {
-            multiplicador = 2.5;
-        } else if (normalizado <= 5.0) {
-            multiplicador = 5.0;
-        } else {
-            multiplicador = 10.0;
+        BigDecimal bruto = maximo.divide(BigDecimal.valueOf(divisoes), 8, RoundingMode.CEILING);
+        if (bruto.compareTo(passoMinimo) <= 0) {
+            return passoMinimo;
         }
-        return Math.max(passoMinimo, multiplicador * magnitude);
+        BigDecimal normalizadoTemp = bruto.stripTrailingZeros();
+        int expoente = normalizadoTemp.precision() - normalizadoTemp.scale() - 1;
+        BigDecimal magnitude = BigDecimal.ONE.scaleByPowerOfTen(expoente);
+        BigDecimal normalizado = bruto.divide(magnitude, 6, RoundingMode.HALF_UP);
+
+        BigDecimal multiplicador;
+        if (normalizado.compareTo(BigDecimal.ONE) <= 0) {
+            multiplicador = BigDecimal.ONE;
+        } else if (normalizado.compareTo(new BigDecimal("2")) <= 0) {
+            multiplicador = new BigDecimal("2");
+        } else if (normalizado.compareTo(new BigDecimal("2.5")) <= 0) {
+            multiplicador = new BigDecimal("2.5");
+        } else if (normalizado.compareTo(new BigDecimal("5")) <= 0) {
+            multiplicador = new BigDecimal("5");
+        } else {
+            multiplicador = BigDecimal.TEN;
+        }
+
+        BigDecimal passo = multiplicador.multiply(magnitude);
+        return passo.compareTo(passoMinimo) < 0 ? passoMinimo : passo;
+    }
+
+    //2027-01-01 Guilherme: Calcula passo bonito em long para gráficos de contagem inteira (evita overflow de int)
+    private static long calcularPassoBonitoLong(long maximo, int divisoes) {
+        if (maximo <= 0L) {
+            return 3L;
+        }
+        BigDecimal alvo = BigDecimal.valueOf(maximo).multiply(FATOR_FOLGA);
+        BigDecimal passoBd = calcularPassoBonitoBigDecimal(alvo, divisoes, BigDecimal.ONE);
+        long passo = passoBd.setScale(0, RoundingMode.CEILING).longValue();
+        if (passo > 3L && passo < 10L && passo % 2L != 0L) {
+            passo++;
+        }
+        return Math.max(1L, passo);
     }
 
     //2026-12-28 Guilherme: Cria retângulo com apenas os cantos superiores arredondados para barras
@@ -258,9 +347,16 @@ public final class PainelGraficosCards {
         @Override
         public void atualizarDados(PainelDashboardDTO dados) {
             if (dados != null) {
-                this.valorPago = dados.getValorPagoMesAtual();
-                this.valorPendente = dados.getValorPendenteMesAtual();
+                BigDecimal pago = dados.getValorPagoMesAtual();
+                BigDecimal pendente = dados.getValorPendenteMesAtual();
+                this.valorPago = (pago != null && pago.compareTo(BigDecimal.ZERO) > 0) ? pago : BigDecimal.ZERO;
+                this.valorPendente = (pendente != null && pendente.compareTo(BigDecimal.ZERO) > 0) ? pendente : BigDecimal.ZERO;
             }
+            //2027-01-01 Guilherme: Tooltip com os valores exatos completos mesmo quando exibidos em formato compacto
+            BigDecimal total = this.valorPago.add(this.valorPendente);
+            canvas.setToolTipText("<html><b>Total do mês:</b> " + formatarMoeda(total)
+                    + "<br><b>Pago:</b> " + formatarMoeda(this.valorPago)
+                    + "<br><b>Pendente:</b> " + formatarMoeda(this.valorPendente) + "</html>");
             canvas.repaint();
         }
 
@@ -277,33 +373,55 @@ public final class PainelGraficosCards {
             }
 
             BigDecimal total = valorPago.add(valorPendente);
-            double totalDouble = total.doubleValue();
-            double pagoDouble = valorPago.doubleValue();
-            int pctPago = 0;
-            int pctPendente = 0;
-            if (totalDouble > 0.0) {
-                pctPago = (int) Math.round((pagoDouble / totalDouble) * 100.0);
-                pctPendente = 100 - pctPago;
+            boolean temTotal = total.compareTo(BigDecimal.ZERO) > 0;
+            boolean temPago = valorPago.compareTo(BigDecimal.ZERO) > 0;
+            boolean temPendente = valorPendente.compareTo(BigDecimal.ZERO) > 0;
+
+            //2027-01-01 Guilherme: Cálculo exato de percentuais e proporções em BigDecimal (evita NaN e 100%/0% enganoso)
+            String txtPctPago = "0%";
+            String txtPctPendente = "0%";
+            double fracaoPago = 0.0;
+            if (temTotal) {
+                BigDecimal razaoPago = valorPago.divide(total, 8, RoundingMode.HALF_UP);
+                fracaoPago = Math.max(0.0, Math.min(1.0, razaoPago.doubleValue()));
+                int pctPagoInt = razaoPago.multiply(CEM).setScale(0, RoundingMode.HALF_UP).intValue();
+                int pctPendenteInt = 100 - pctPagoInt;
+
+                if (temPago && temPendente && pctPagoInt == 100) {
+                    txtPctPago = ">99%";
+                    txtPctPendente = "<1%";
+                } else if (temPago && temPendente && pctPendenteInt == 100) {
+                    txtPctPago = "<1%";
+                    txtPctPendente = ">99%";
+                } else {
+                    txtPctPago = pctPagoInt + "%";
+                    txtPctPendente = pctPendenteInt + "%";
+                }
             }
 
-            int areaDonutW = (int) (w * 0.46);
-            int diametro = Math.max(80, Math.min(areaDonutW - 24, h - 18));
+            int areaDonutW = (int) (w * 0.45);
+            int diametro = Math.max(80, Math.min(areaDonutW - 22, h - 18));
             int cx = areaDonutW / 2;
             int cy = h / 2;
             int dx = cx - diametro / 2;
             int dy = cy - diametro / 2;
 
-            if (totalDouble <= 0.0) {
+            if (!temTotal) {
                 g2.setColor(new Color(230, 236, 233));
                 g2.fill(new Ellipse2D.Double(dx, dy, diametro, diametro));
             } else {
-                double anguloPago = (pagoDouble / totalDouble) * 360.0;
+                double anguloPago = fracaoPago * 360.0;
+                //2027-01-01 Guilherme: Garante fatia mínima visível (1.5°) quando ambos Pago e Pendente são > 0
+                if (temPago && temPendente) {
+                    anguloPago = Math.max(1.5, Math.min(358.5, anguloPago));
+                }
                 double anguloPendente = 360.0 - anguloPago;
 
-                g2.setColor(VERDE_ESCURO);
-                g2.fill(new Arc2D.Double(dx, dy, diametro, diametro, 90.0, -anguloPago, Arc2D.PIE));
-
-                if (anguloPendente > 0.01) {
+                if (temPago) {
+                    g2.setColor(VERDE_ESCURO);
+                    g2.fill(new Arc2D.Double(dx, dy, diametro, diametro, 90.0, -anguloPago, Arc2D.PIE));
+                }
+                if (temPendente && anguloPendente > 0.01) {
                     g2.setColor(VERDE_CLARO_DONUT);
                     g2.fill(new Arc2D.Double(dx, dy, diametro, diametro, 90.0 - anguloPago, -anguloPendente, Arc2D.PIE));
                 }
@@ -316,22 +434,34 @@ public final class PainelGraficosCards {
             g2.setColor(Color.WHITE);
             g2.fill(new Ellipse2D.Double(ix, iy, diametroInterno, diametroInterno));
 
-            // Texto central do donut ("Total do mês" + valor)
+            // Texto central do donut ("Total do mês" + valor ajustado ao miolo)
             String lblSub = "Total do mês";
+            int larguraMaxMiolo = Math.max(32, diametroInterno - 14);
             String lblTotal = formatarMoeda(total);
 
             Font fontSub = new Font("Segoe UI", Font.PLAIN, 11);
             g2.setFont(fontSub);
             FontMetrics fmSub = g2.getFontMetrics();
 
+            //2027-01-01 Guilherme: Usa formato compacto no miolo se o valor completo não couber sem vazar para o anel
             int fontSizeTotal = 15;
             Font fontTotal = new Font("Segoe UI", Font.BOLD, fontSizeTotal);
             FontMetrics fmTotal = g2.getFontMetrics(fontTotal);
-            int larguraMaxMiolo = diametroInterno - 14;
-            while (fmTotal.stringWidth(lblTotal) > larguraMaxMiolo && fontSizeTotal > 10) {
+            while (fmTotal.stringWidth(lblTotal) > larguraMaxMiolo && fontSizeTotal > 11) {
                 fontSizeTotal--;
                 fontTotal = new Font("Segoe UI", Font.BOLD, fontSizeTotal);
                 fmTotal = g2.getFontMetrics(fontTotal);
+            }
+            if (fmTotal.stringWidth(lblTotal) > larguraMaxMiolo) {
+                lblTotal = formatarMoedaCompacta(total, true);
+                fontSizeTotal = 14;
+                fontTotal = new Font("Segoe UI", Font.BOLD, fontSizeTotal);
+                fmTotal = g2.getFontMetrics(fontTotal);
+                while (fmTotal.stringWidth(lblTotal) > larguraMaxMiolo && fontSizeTotal > 9) {
+                    fontSizeTotal--;
+                    fontTotal = new Font("Segoe UI", Font.BOLD, fontSizeTotal);
+                    fmTotal = g2.getFontMetrics(fontTotal);
+                }
             }
 
             g2.setColor(TEXTO_SECUNDARIO);
@@ -343,23 +473,23 @@ public final class PainelGraficosCards {
             g2.drawString(lblTotal, cx - fmTotal.stringWidth(lblTotal) / 2, cy + fmTotal.getAscent() + 2);
 
             // Legenda detalhada à direita
-            int legX = areaDonutW + 12;
-            int legRight = w - 12;
+            int legX = areaDonutW + 10;
+            int legRight = w - 10;
             int bloco1Y = cy - 34;
             int bloco2Y = cy + 20;
 
-            desenharItemLegendaDonut(g2, legX, legRight, bloco1Y, VERDE_ESCURO, "Pago", formatarMoeda(valorPago), pctPago + "%");
+            desenharItemLegendaDonut(g2, legX, legRight, bloco1Y, VERDE_ESCURO, "Pago", valorPago, txtPctPago);
 
             g2.setColor(DIVISORIA_COR);
             g2.setStroke(new BasicStroke(1f));
             g2.drawLine(legX + 18, cy + 2, legRight, cy + 2);
 
-            desenharItemLegendaDonut(g2, legX, legRight, bloco2Y, VERDE_CLARO_DONUT, "Pendente", formatarMoeda(valorPendente), pctPendente + "%");
+            desenharItemLegendaDonut(g2, legX, legRight, bloco2Y, VERDE_CLARO_DONUT, "Pendente", valorPendente, txtPctPendente);
 
             g2.dispose();
         }
 
-        private void desenharItemLegendaDonut(Graphics2D g2, int x, int right, int y, Color cor, String titulo, String valor, String pct) {
+        private void desenharItemLegendaDonut(Graphics2D g2, int x, int right, int y, Color cor, String titulo, BigDecimal valorBd, String pct) {
             g2.setColor(cor);
             g2.fillOval(x, y - 9, 10, 10);
 
@@ -367,16 +497,40 @@ public final class PainelGraficosCards {
             g2.setColor(TEXTO_SECUNDARIO);
             g2.drawString(titulo, x + 18, y);
 
-            Font fontVal = new Font("Segoe UI", Font.BOLD, 13);
-            g2.setFont(fontVal);
-            g2.setColor(TEXTO_TITULO);
-            g2.drawString(valor, x + 18, y + 20);
-
             Font fontPct = new Font("Segoe UI", Font.PLAIN, 12);
             g2.setFont(fontPct);
             FontMetrics fmPct = g2.getFontMetrics();
+            int larguraPct = fmPct.stringWidth(pct);
             g2.setColor(TEXTO_SECUNDARIO);
-            g2.drawString(pct, right - fmPct.stringWidth(pct), y + 20);
+            g2.drawString(pct, right - larguraPct, y + 20);
+
+            //2027-01-01 Guilherme: Ajusta fonte e usa notação compacta para impedir colisão entre valor em R$ e percentual
+            int larguraDisponivel = Math.max(40, (right - larguraPct - 8) - (x + 18));
+            String textoValor = formatarMoeda(valorBd);
+            int fontSize = 13;
+            Font fontVal = new Font("Segoe UI", Font.BOLD, fontSize);
+            FontMetrics fmVal = g2.getFontMetrics(fontVal);
+
+            while (fmVal.stringWidth(textoValor) > larguraDisponivel && fontSize > 11) {
+                fontSize--;
+                fontVal = new Font("Segoe UI", Font.BOLD, fontSize);
+                fmVal = g2.getFontMetrics(fontVal);
+            }
+            if (fmVal.stringWidth(textoValor) > larguraDisponivel) {
+                textoValor = formatarMoedaCompacta(valorBd, true);
+                fontSize = 13;
+                fontVal = new Font("Segoe UI", Font.BOLD, fontSize);
+                fmVal = g2.getFontMetrics(fontVal);
+                while (fmVal.stringWidth(textoValor) > larguraDisponivel && fontSize > 10) {
+                    fontSize--;
+                    fontVal = new Font("Segoe UI", Font.BOLD, fontSize);
+                    fmVal = g2.getFontMetrics(fontVal);
+                }
+            }
+
+            g2.setFont(fontVal);
+            g2.setColor(TEXTO_TITULO);
+            g2.drawString(textoValor, x + 18, y + 20);
         }
     }
 
@@ -388,6 +542,8 @@ public final class PainelGraficosCards {
         private List<String> meses = Collections.emptyList();
         private List<BigDecimal> valores = Collections.emptyList();
         private int indiceHover = -1;
+        //2027-01-01 Guilherme: Armazena o padLeft dinâmico atual para sincronizar detecção de hover com o desenho
+        private int ultimoPadLeft = 66;
         private final JPanel canvas;
 
         public EvolucaoFaturamentoCard(Runnable onRefresh) {
@@ -412,6 +568,7 @@ public final class PainelGraficosCards {
                 public void mouseExited(MouseEvent e) {
                     if (indiceHover != -1) {
                         indiceHover = -1;
+                        canvas.setToolTipText(null);
                         canvas.repaint();
                     }
                 }
@@ -434,7 +591,7 @@ public final class PainelGraficosCards {
             if (n <= 1) {
                 return;
             }
-            int padLeft = 66;
+            int padLeft = ultimoPadLeft;
             int padRight = 24;
             int plotW = canvas.getWidth() - padLeft - padRight;
             if (plotW <= 0) {
@@ -453,6 +610,12 @@ public final class PainelGraficosCards {
             }
             if (maisProximo != indiceHover) {
                 indiceHover = maisProximo;
+                if (maisProximo >= 0 && maisProximo < valores.size()) {
+                    BigDecimal v = valores.get(maisProximo) != null ? valores.get(maisProximo) : BigDecimal.ZERO;
+                    canvas.setToolTipText(meses.get(maisProximo) + ": " + formatarMoeda(v));
+                } else {
+                    canvas.setToolTipText(null);
+                }
                 canvas.repaint();
             }
         }
@@ -469,36 +632,52 @@ public final class PainelGraficosCards {
                 return;
             }
 
-            int padLeft = 66;
-            int padRight = 24;
-            int padTop = 26;
-            int padBottom = 28;
-            int plotW = w - padLeft - padRight;
-            int plotH = h - padTop - padBottom;
-
-            double maxVal = 0.0;
+            BigDecimal maxVal = BigDecimal.ZERO;
             for (BigDecimal v : valores) {
-                if (v != null && v.doubleValue() > maxVal) {
-                    maxVal = v.doubleValue();
+                if (v != null && v.compareTo(maxVal) > 0) {
+                    maxVal = v;
                 }
             }
 
             int divisoes = 4;
-            double passo = calcularPassoBonito(maxVal <= 0 ? 4000.0 : maxVal * 1.15, divisoes, 500.0);
-            double eixoMax = passo * divisoes;
+            BigDecimal alvoMax = maxVal.compareTo(BigDecimal.ZERO) <= 0
+                    ? new BigDecimal("4000")
+                    : maxVal.multiply(FATOR_FOLGA);
+            BigDecimal passo = calcularPassoBonitoBigDecimal(alvoMax, divisoes, new BigDecimal("500"));
+            BigDecimal eixoMax = passo.multiply(BigDecimal.valueOf(divisoes));
 
             Font fontEixo = new Font("Segoe UI", Font.PLAIN, 11);
             g2.setFont(fontEixo);
             FontMetrics fmEixo = g2.getFontMetrics();
 
+            //2027-01-01 Guilherme: Pré-calcula os textos do eixo Y (compactos para valores altos) e define padLeft dinâmico
+            String[] textosY = new String[divisoes + 1];
+            int maxLarguraY = 0;
             for (int i = 0; i <= divisoes; i++) {
-                double valorLinha = passo * i;
-                int y = padTop + plotH - (int) Math.round((valorLinha / eixoMax) * plotH);
+                BigDecimal valorLinha = passo.multiply(BigDecimal.valueOf(i));
+                textosY[i] = formatarMoedaCompacta(valorLinha, false);
+                maxLarguraY = Math.max(maxLarguraY, fmEixo.stringWidth(textosY[i]));
+            }
+
+            int padLeft = Math.max(66, Math.min(w / 3, maxLarguraY + 16));
+            ultimoPadLeft = padLeft;
+            int padRight = 24;
+            int padTop = 28;
+            int padBottom = 28;
+            int plotW = w - padLeft - padRight;
+            int plotH = h - padTop - padBottom;
+            if (plotW <= 20 || plotH <= 20) {
+                g2.dispose();
+                return;
+            }
+
+            for (int i = 0; i <= divisoes; i++) {
+                int y = padTop + plotH - (int) Math.round(((double) i / divisoes) * plotH);
                 g2.setColor(GRADE_COR);
                 g2.setStroke(new BasicStroke(1f));
                 g2.drawLine(padLeft, y, w - padRight, y);
 
-                String textoY = formatarMoedaInteira(valorLinha);
+                String textoY = textosY[i];
                 g2.setColor(TEXTO_SECUNDARIO);
                 g2.drawString(textoY, padLeft - fmEixo.stringWidth(textoY) - 10, y + 4);
             }
@@ -514,9 +693,17 @@ public final class PainelGraficosCards {
             double stepX = n > 1 ? (double) plotW / (n - 1) : 0;
 
             for (int i = 0; i < n; i++) {
-                double v = valores.get(i) != null ? valores.get(i).doubleValue() : 0.0;
+                BigDecimal v = valores.get(i) != null ? valores.get(i) : BigDecimal.ZERO;
+                if (v.compareTo(BigDecimal.ZERO) < 0) {
+                    v = BigDecimal.ZERO;
+                }
+                double razao = eixoMax.compareTo(BigDecimal.ZERO) > 0
+                        ? v.divide(eixoMax, 8, RoundingMode.HALF_UP).doubleValue()
+                        : 0.0;
+                razao = Math.max(0.0, Math.min(1.0, razao));
+
                 xs[i] = n > 1 ? (padLeft + i * stepX) : (padLeft + plotW / 2.0);
-                ys[i] = padTop + plotH - (v / eixoMax) * plotH;
+                ys[i] = padTop + plotH - razao * plotH;
 
                 String mes = meses.get(i);
                 g2.setColor(TEXTO_SECUNDARIO);
@@ -560,20 +747,24 @@ public final class PainelGraficosCards {
                 g2.fill(new Ellipse2D.Double(xs[i] - r, ys[i] - r, r * 2, r * 2));
             }
 
-            // Badge em destaque sobre o último mês (ou mês selecionado pelo cursor)
+            //2027-01-01 Guilherme: Badge formatado em BigDecimal exato (ou compacto se muito longo), sem cortar nas bordas
             BigDecimal valDestaque = valores.get(destaque) != null ? valores.get(destaque) : BigDecimal.ZERO;
             String textoBadge = valDestaque.stripTrailingZeros().scale() <= 0
-                    ? formatarMoedaInteira(valDestaque.doubleValue())
+                    ? formatarMoedaInteira(valDestaque)
                     : formatarMoeda(valDestaque);
 
             Font fontBadge = new Font("Segoe UI", Font.BOLD, 11);
             g2.setFont(fontBadge);
             FontMetrics fmBadge = g2.getFontMetrics();
+            int larguraMaxBadge = Math.max(80, w - 16);
+            if (fmBadge.stringWidth(textoBadge) + 16 > Math.min(larguraMaxBadge, plotW + 24)) {
+                textoBadge = formatarMoedaCompacta(valDestaque, false);
+            }
             int bw = fmBadge.stringWidth(textoBadge) + 16;
             int bh = 22;
 
             int bx = (int) Math.round(xs[destaque]) - bw / 2;
-            bx = Math.max(padLeft, Math.min(w - padRight - bw + 8, bx));
+            bx = Math.max(4, Math.min(w - bw - 4, bx));
             int by = (int) Math.round(ys[destaque]) - bh - 12;
             if (by < 2) {
                 by = 2;
@@ -596,6 +787,7 @@ public final class PainelGraficosCards {
         private List<String> meses = Collections.emptyList();
         private List<Integer> quantidades = Collections.emptyList();
         private int indiceHover = -1;
+        private int ultimoPadLeft = 36;
         private final JPanel canvas;
 
         public NovosPacientesCard(Runnable onRefresh) {
@@ -643,7 +835,7 @@ public final class PainelGraficosCards {
             if (n == 0) {
                 return;
             }
-            int padLeft = 36;
+            int padLeft = ultimoPadLeft;
             int padRight = 16;
             int plotW = canvas.getWidth() - padLeft - padRight;
             if (plotW <= 0) {
@@ -658,7 +850,8 @@ public final class PainelGraficosCards {
                 indiceHover = idx;
                 if (idx >= 0 && idx < quantidades.size()) {
                     int q = quantidades.get(idx);
-                    canvas.setToolTipText(meses.get(idx) + ": " + q + (q == 1 ? " novo paciente" : " novos pacientes"));
+                    String qFormatado = NumberFormat.getIntegerInstance(LOCALE_BR).format(q);
+                    canvas.setToolTipText(meses.get(idx) + ": " + qFormatado + (q == 1 ? " novo paciente" : " novos pacientes"));
                 } else {
                     canvas.setToolTipText(null);
                 }
@@ -678,14 +871,7 @@ public final class PainelGraficosCards {
                 return;
             }
 
-            int padLeft = 36;
-            int padRight = 16;
-            int padTop = 22;
-            int padBottom = 28;
-            int plotW = w - padLeft - padRight;
-            int plotH = h - padTop - padBottom;
-
-            int maxQtd = 0;
+            long maxQtd = 0L;
             for (Integer q : quantidades) {
                 if (q != null && q > maxQtd) {
                     maxQtd = q;
@@ -693,24 +879,41 @@ public final class PainelGraficosCards {
             }
 
             int divisoes = 4;
-            int passoInt = (int) Math.ceil(Math.max(1.0, (maxQtd <= 0 ? 12.0 : maxQtd * 1.15) / divisoes));
-            if (passoInt > 3 && passoInt % 2 != 0) {
-                passoInt++;
-            }
-            int eixoMax = passoInt * divisoes;
+            //2027-01-01 Guilherme: Escala em long com padLeft dinâmico para evitar overflow e cortes com contagens grandes
+            long passoLong = calcularPassoBonitoLong(maxQtd, divisoes);
+            long eixoMax = passoLong * divisoes;
 
             Font fontEixo = new Font("Segoe UI", Font.PLAIN, 11);
             g2.setFont(fontEixo);
             FontMetrics fmEixo = g2.getFontMetrics();
 
+            String[] textosY = new String[divisoes + 1];
+            int maxLarguraY = 0;
             for (int i = 0; i <= divisoes; i++) {
-                int valorLinha = passoInt * i;
-                int y = padTop + plotH - (int) Math.round(((double) valorLinha / eixoMax) * plotH);
+                long valorLinha = passoLong * i;
+                textosY[i] = formatarInteiroCompacto(valorLinha);
+                maxLarguraY = Math.max(maxLarguraY, fmEixo.stringWidth(textosY[i]));
+            }
+
+            int padLeft = Math.max(36, Math.min(w / 3, maxLarguraY + 14));
+            ultimoPadLeft = padLeft;
+            int padRight = 16;
+            int padTop = 24;
+            int padBottom = 28;
+            int plotW = w - padLeft - padRight;
+            int plotH = h - padTop - padBottom;
+            if (plotW <= 20 || plotH <= 20) {
+                g2.dispose();
+                return;
+            }
+
+            for (int i = 0; i <= divisoes; i++) {
+                int y = padTop + plotH - (int) Math.round(((double) i / divisoes) * plotH);
                 g2.setColor(GRADE_COR);
                 g2.setStroke(new BasicStroke(1f));
                 g2.drawLine(padLeft, y, w - padRight, y);
 
-                String textoY = String.valueOf(valorLinha);
+                String textoY = textosY[i];
                 g2.setColor(TEXTO_SECUNDARIO);
                 g2.drawString(textoY, padLeft - fmEixo.stringWidth(textoY) - 10, y + 4);
             }
@@ -727,9 +930,9 @@ public final class PainelGraficosCards {
             FontMetrics fmVal = g2.getFontMetrics(fontVal);
 
             for (int i = 0; i < n; i++) {
-                int qtd = quantidades.get(i) != null ? quantidades.get(i) : 0;
+                int qtd = quantidades.get(i) != null ? Math.max(0, quantidades.get(i)) : 0;
                 double cx = padLeft + slotW * i + slotW / 2.0;
-                double barH = ((double) qtd / eixoMax) * plotH;
+                double barH = eixoMax > 0 ? Math.min(plotH, ((double) qtd / eixoMax) * plotH) : 0.0;
                 double bx = cx - barW / 2.0;
                 double by = padTop + plotH - barH;
 
@@ -738,10 +941,12 @@ public final class PainelGraficosCards {
                     g2.fill(criarBarraTopoArredondado(bx, by, barW, barH, 6.0));
                 }
 
-                String txtVal = String.valueOf(qtd);
+                String txtVal = formatarInteiroCompacto(qtd);
                 g2.setFont(fontVal);
                 g2.setColor(TEXTO_VALOR);
-                g2.drawString(txtVal, (int) Math.round(cx) - fmVal.stringWidth(txtVal) / 2, (int) Math.round(by) - 6);
+                int tx = (int) Math.round(cx) - fmVal.stringWidth(txtVal) / 2;
+                int ty = Math.max(fmVal.getAscent() + 2, (int) Math.round(by) - 6);
+                g2.drawString(txtVal, tx, ty);
 
                 String mes = meses.get(i);
                 g2.setFont(fontEixo);
@@ -765,6 +970,7 @@ public final class PainelGraficosCards {
         private List<Integer> totalFaltas = Collections.emptyList();
         private List<Integer> totalCancelamentos = Collections.emptyList();
         private int indiceHover = -1;
+        private int ultimoPadLeft = 42;
         private final JPanel canvas;
 
         public TaxaFaltasCancelamentosCard(Runnable onRefresh) {
@@ -851,7 +1057,7 @@ public final class PainelGraficosCards {
             if (n == 0) {
                 return;
             }
-            int padLeft = 42;
+            int padLeft = ultimoPadLeft;
             int padRight = 14;
             int plotW = canvas.getWidth() - padLeft - padRight;
             if (plotW <= 0) {
@@ -891,13 +1097,6 @@ public final class PainelGraficosCards {
                 return;
             }
 
-            int padLeft = 42;
-            int padRight = 14;
-            int padTop = 22;
-            int padBottom = 28;
-            int plotW = w - padLeft - padRight;
-            int plotH = h - padTop - padBottom;
-
             double maxPct = 0.0;
             for (Double d : taxasFaltas) {
                 if (d != null && d > maxPct) {
@@ -911,28 +1110,47 @@ public final class PainelGraficosCards {
             }
 
             int divisoes = 4;
-            double eixoMax = 20.0;
-            if (maxPct > 20.0) {
-                double passo = calcularPassoBonito(Math.min(100.0, maxPct * 1.15), divisoes, 5.0);
-                eixoMax = Math.min(100.0, passo * divisoes);
-                if (eixoMax < maxPct) {
-                    eixoMax = 100.0;
-                }
+            //2027-01-01 Guilherme: Usa múltiplos exatos de 20% no eixo Y (20, 40, 60, 80, 100) para passos inteiros regulares
+            int eixoMaxInt;
+            if (maxPct <= 20.0) {
+                eixoMaxInt = 20;
+            } else if (maxPct <= 40.0) {
+                eixoMaxInt = 40;
+            } else if (maxPct <= 60.0) {
+                eixoMaxInt = 60;
+            } else if (maxPct <= 80.0) {
+                eixoMaxInt = 80;
+            } else {
+                eixoMaxInt = 100;
             }
-            double passoPct = eixoMax / divisoes;
+            double eixoMax = eixoMaxInt;
+            int passoPctInt = eixoMaxInt / divisoes;
 
             Font fontEixo = new Font("Segoe UI", Font.PLAIN, 11);
             g2.setFont(fontEixo);
             FontMetrics fmEixo = g2.getFontMetrics();
 
+            int maxLarguraY = fmEixo.stringWidth(eixoMaxInt + "%");
+            int padLeft = Math.max(42, maxLarguraY + 14);
+            ultimoPadLeft = padLeft;
+            int padRight = 14;
+            int padTop = 24;
+            int padBottom = 28;
+            int plotW = w - padLeft - padRight;
+            int plotH = h - padTop - padBottom;
+            if (plotW <= 20 || plotH <= 20) {
+                g2.dispose();
+                return;
+            }
+
             for (int i = 0; i <= divisoes; i++) {
-                double valorLinha = passoPct * i;
-                int y = padTop + plotH - (int) Math.round((valorLinha / eixoMax) * plotH);
+                int valorLinha = passoPctInt * i;
+                int y = padTop + plotH - (int) Math.round(((double) i / divisoes) * plotH);
                 g2.setColor(GRADE_COR);
                 g2.setStroke(new BasicStroke(1f));
                 g2.drawLine(padLeft, y, w - padRight, y);
 
-                String textoY = Math.round(valorLinha) + "%";
+                String textoY = valorLinha + "%";
                 g2.setColor(TEXTO_SECUNDARIO);
                 g2.drawString(textoY, padLeft - fmEixo.stringWidth(textoY) - 8, y + 4);
             }
@@ -947,11 +1165,11 @@ public final class PainelGraficosCards {
             double gapEntreBarras = 4.0;
             double barW = Math.min(20.0, Math.max(10.0, (slotW * 0.56 - gapEntreBarras) / 2.0));
             Font fontVal = new Font("Segoe UI", Font.PLAIN, 10);
-            FontMetrics fmVal = g2.getFontMetrics(fontVal);
+            Font fontValPeq = new Font("Segoe UI", Font.PLAIN, 9);
 
             for (int i = 0; i < n; i++) {
-                double tf = taxasFaltas.get(i) != null ? taxasFaltas.get(i) : 0.0;
-                double tc = taxasCancelamentos.get(i) != null ? taxasCancelamentos.get(i) : 0.0;
+                double tf = taxasFaltas.get(i) != null ? Math.max(0.0, Math.min(100.0, taxasFaltas.get(i))) : 0.0;
+                double tc = taxasCancelamentos.get(i) != null ? Math.max(0.0, Math.min(100.0, taxasCancelamentos.get(i))) : 0.0;
 
                 double cx = padLeft + slotW * i + slotW / 2.0;
                 double xFalta = cx - gapEntreBarras / 2.0 - barW;
@@ -972,12 +1190,38 @@ public final class PainelGraficosCards {
                     g2.fill(criarBarraTopoArredondado(xCanc, yCanc, barW, hCanc, 5.0));
                 }
 
-                g2.setFont(fontVal);
-                g2.setColor(TEXTO_VALOR);
+                //2027-01-01 Guilherme: Evita sobreposição horizontal entre os dois rótulos percentuais acima das barras
                 String txtF = Math.round(tf) + "%";
                 String txtC = Math.round(tc) + "%";
-                g2.drawString(txtF, (int) Math.round(xFalta + barW / 2.0) - fmVal.stringWidth(txtF) / 2, (int) Math.round(yFalta) - 5);
-                g2.drawString(txtC, (int) Math.round(xCanc + barW / 2.0) - fmVal.stringWidth(txtC) / 2, (int) Math.round(yCanc) - 5);
+                Font fonteUsada = fontVal;
+                FontMetrics fmVal = g2.getFontMetrics(fonteUsada);
+                int wF = fmVal.stringWidth(txtF);
+                int wC = fmVal.stringWidth(txtC);
+                int txF = (int) Math.round(xFalta + barW / 2.0) - wF / 2;
+                int txC = (int) Math.round(xCanc + barW / 2.0) - wC / 2;
+
+                if (txF + wF + 2 > txC) {
+                    fonteUsada = fontValPeq;
+                    fmVal = g2.getFontMetrics(fonteUsada);
+                    wF = fmVal.stringWidth(txtF);
+                    wC = fmVal.stringWidth(txtC);
+                    txF = (int) Math.round(xFalta + barW / 2.0) - wF / 2;
+                    txC = (int) Math.round(xCanc + barW / 2.0) - wC / 2;
+                    if (txF + wF + 2 > txC) {
+                        int sobreposicao = (txF + wF + 2) - txC;
+                        int ajuste = (sobreposicao + 1) / 2;
+                        txF -= ajuste;
+                        txC += ajuste;
+                    }
+                }
+
+                int tyF = Math.max(fmVal.getAscent() + 2, (int) Math.round(yFalta) - 5);
+                int tyC = Math.max(fmVal.getAscent() + 2, (int) Math.round(yCanc) - 5);
+
+                g2.setFont(fonteUsada);
+                g2.setColor(TEXTO_VALOR);
+                g2.drawString(txtF, txF, tyF);
+                g2.drawString(txtC, txC, tyC);
 
                 String mes = meses.get(i);
                 g2.setFont(fontEixo);

@@ -2378,10 +2378,11 @@ public class PacienteView extends javax.swing.JPanel {
                         FichaMenuPrincipalPacienteView painelFicha = new FichaMenuPrincipalPacienteView(pacienteSelecionado);
 
                         //2026-09-03 Juliano: Realizando a criação do modal
-                        javax.swing.JDialog modal = new javax.swing.JDialog((java.awt.Frame) null, "Ficha do Paciente - " + pacienteSelecionado.getNome(), true);
+                        //2027-01-02 Guilherme: Abre a ficha do paciente em JFrame maximizado (tela cheia nativa por padrão)
+                        javax.swing.JFrame janelaFicha = new javax.swing.JFrame("Ficha do Paciente - " + pacienteSelecionado.getNome());
 
                         //2026-10-05 Juliano: Define que o X deve realmente destruir o diálogo
-                        modal.setDefaultCloseOperation(javax.swing.JDialog.DISPOSE_ON_CLOSE);
+                        janelaFicha.setDefaultCloseOperation(javax.swing.JFrame.DISPOSE_ON_CLOSE);
 
                         //2026-09-04 Juliano: Adicionando um icone ao lado do título do modal
                         //2026-12-28 Guilherme: Reutiliza ícone em cache para evitar recarregamento de recurso a cada clique
@@ -2390,21 +2391,26 @@ public class PacienteView extends javax.swing.JPanel {
                                     getClass().getResource("/imagens/PacienteModal.png")
                             ).getImage();
                         }
-                        modal.setIconImage(iconeModalFichaCache);
+                        janelaFicha.setIconImage(iconeModalFichaCache);
 
-                        modal.getContentPane().add(painelFicha);
+                        janelaFicha.getContentPane().add(painelFicha);
 
                         //2026-09-03 Juliano: Pega o tamanho total do monitor e aplica no modal (Tela Cheia)
-                        java.awt.Dimension screenSize = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
-                        modal.setSize(screenSize);
-
-                        // 2026-09-03 Juliano: Centraliza e exibe o modal
-                        modal.setLocationRelativeTo(null);
-                        tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
-                        modal.setVisible(true);
+                        //2027-01-02 Guilherme: Define tamanho de restauração e maximiza em tela cheia por padrão
+                        janelaFicha.setSize(1280, 720);
+                        janelaFicha.setLocationRelativeTo(null);
+                        janelaFicha.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
 
                         //2026-12-22 Juliano: Atualizando a tabela após fechar a ficha
-                        carregartabela();
+                        janelaFicha.addWindowListener(new java.awt.event.WindowAdapter() {
+                            @Override
+                            public void windowClosed(java.awt.event.WindowEvent e) {
+                                carregartabela();
+                            }
+                        });
+
+                        tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
+                        janelaFicha.setVisible(true);
 
                     } finally {
                         tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());

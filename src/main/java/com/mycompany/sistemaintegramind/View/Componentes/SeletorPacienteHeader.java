@@ -18,8 +18,11 @@ import java.io.ByteArrayInputStream;
 import javax.imageio.ImageIO;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -73,6 +76,13 @@ public class SeletorPacienteHeader extends JPanel {
     private static final Color COR_VERDE_ESCURO = new Color(13, 82, 65);
     private static final Color COR_SUBTITULO = new Color(100, 116, 139);
     private static final Color COR_ITEM_HOVER = new Color(236, 253, 245);
+    //2026-12-30 Guilherme: Fontes, cores e bordas cacheadas para evitar alocações a cada hover na lista de pacientes
+    private static final Color COR_TEXTO_NORMAL = new Color(30, 41, 59);
+    private static final Color COR_TEXTO_HOVER = new Color(15, 23, 42);
+    private static final Font FONTE_ITEM_NORMAL = new Font("Segoe UI", Font.PLAIN, 15);
+    private static final Font FONTE_ITEM_SELECIONADO = new Font("Segoe UI", Font.BOLD, 15);
+    private static final EmptyBorder BORDA_ITEM = new EmptyBorder(6, 14, 6, 14);
+    private static final long DEBOUNCE_REABRIR_POPUP_MS = 180L;
 
     private Paciente pacienteSelecionado;
     private final DefaultListModel<Paciente> modeloPacientes = new DefaultListModel<>();
@@ -81,8 +91,16 @@ public class SeletorPacienteHeader extends JPanel {
     private final JScrollPane scrollLista;
     private final JLabel lblEstadoVazio;
 
+    //2026-12-30 Guilherme: Cache estático da última foto decodificada e pré-escalada para evitar ImageIO.read repetido nas 5 abas
+    private static final int TAMANHO_AVATAR_CACHE = 96;
+    private static final Object LOCK_CACHE_FOTO = new Object();
+    private static byte[] ultimoBytesCacheGlobal;
+    private static int ultimoHashCacheGlobal;
+    private static BufferedImage ultimaImagemCacheGlobal;
+
     //2026-12-08 Guilherme: Referência da imagem do paciente e painel do avatar para exibição circular no header
     private BufferedImage imagemPaciente;
+    private byte[] bytesImagemAtual;
     private final JPanel pnlAvatar;
     private final JLabel lblNomePaciente;
     private final JPanel pnlSeta;
@@ -90,6 +108,9 @@ public class SeletorPacienteHeader extends JPanel {
     private boolean mouseSobre = false;
     private boolean popupAberto = false;
     private int indiceHover = -1;
+    //2026-12-30 Guilherme: Evita reabertura acidental ao clicar no cabeçalho para fechar o popup e garante clique único confiável
+    private long ultimoFechamentoPopupMs = 0L;
+    private int indicePressionado = -1;
 
     // Pontos de extensão para integração da lógica de negócio
     private Consumer<Paciente> onPacienteSelecionado;
@@ -204,17 +225,17 @@ public class SeletorPacienteHeader extends JPanel {
                     texto = value.toString();
                 }
                 lbl.setText(texto);
-                lbl.setBorder(new EmptyBorder(6, 14, 6, 14));
-                lbl.setFont(new Font("Segoe UI", isSelected ? Font.BOLD : Font.PLAIN, 15));
+                lbl.setBorder(BORDA_ITEM);
+                lbl.setFont(isSelected ? FONTE_ITEM_SELECIONADO : FONTE_ITEM_NORMAL);
                 if (isSelected) {
                     lbl.setBackground(COR_CIRCULO_AVATAR);
                     lbl.setForeground(COR_VERDE_ESCURO);
                 } else if (index == indiceHover) {
                     lbl.setBackground(COR_ITEM_HOVER);
-                    lbl.setForeground(new Color(15, 23, 42));
+                    lbl.setForeground(COR_TEXTO_HOVER);
                 } else {
                     lbl.setBackground(Color.WHITE);
-                    lbl.setForeground(new Color(30, 41, 59));
+                    lbl.setForeground(COR_TEXTO_NORMAL);
                 }
                 return lbl;
             }
@@ -239,12 +260,26 @@ public class SeletorPacienteHeader extends JPanel {
             }
 
             @Override
-            public void mouseClicked(MouseEvent e) {
-                System.out.println("CLIQUE CAPTURADO NA LISTA!");
+            public void mousePressed(MouseEvent e) {
+                //2026-12-30 Guilherme: Registra o item pressionado para garantir seleção no primeiro clique mesmo com leve movimento do mouse
                 if (SwingUtilities.isLeftMouseButton(e)) {
-                    int idx = listaPacientes.locationToIndex(e.getPoint());
-                    System.out.println("Índice selecionado: " + idx);
+                    int idx = obterIndiceValidoNoPonto(e.getPoint());
+                    indicePressionado = idx;
+                    if (idx >= 0) {
+                        listaPacientes.setSelectedIndex(idx);
+                    }
+                }
+            }
 
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                //2026-12-30 Guilherme: Dispara seleção no mouseReleased em vez de mouseClicked (que falhava ao mover 1px)
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    int idx = obterIndiceValidoNoPonto(e.getPoint());
+                    if (idx < 0 && indicePressionado >= 0 && indicePressionado < modeloPacientes.size()) {
+                        idx = indicePressionado;
+                    }
+                    indicePressionado = -1;
                     if (idx >= 0 && idx < modeloPacientes.size()) {
                         Paciente escolhido = modeloPacientes.getElementAt(idx);
                         System.out.println("Paciente escolhido: " + escolhido.getNome());
@@ -281,6 +316,8 @@ public class SeletorPacienteHeader extends JPanel {
             public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
                 popupAberto = false;
                 indiceHover = -1;
+                indicePressionado = -1;
+                ultimoFechamentoPopupMs = System.currentTimeMillis();
                 repaint();
             }
 
@@ -288,6 +325,8 @@ public class SeletorPacienteHeader extends JPanel {
             public void popupMenuCanceled(PopupMenuEvent e) {
                 popupAberto = false;
                 indiceHover = -1;
+                indicePressionado = -1;
+                ultimoFechamentoPopupMs = System.currentTimeMillis();
                 repaint();
             }
         });
@@ -307,8 +346,16 @@ public class SeletorPacienteHeader extends JPanel {
             }
 
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
+                //2026-12-30 Guilherme: Abre no mousePressed (sem exigir mouse imóvel) e evita reabrir se acabou de fechar no mesmo clique
                 if (SwingUtilities.isLeftMouseButton(e)) {
+                    if (popupAberto || popupLista.isVisible()) {
+                        popupLista.setVisible(false);
+                        return;
+                    }
+                    if (System.currentTimeMillis() - ultimoFechamentoPopupMs < DEBOUNCE_REABRIR_POPUP_MS) {
+                        return;
+                    }
                     abrirListaPacientes();
                 }
             }
@@ -339,6 +386,34 @@ public class SeletorPacienteHeader extends JPanel {
      * Abre a lista suspensa de pacientes logo abaixo do componente, mesmo que a
      * lista esteja vazia.
      */
+    //2026-12-30 Guilherme: Retorna o índice da célula somente se o clique estiver dentro dos limites reais da linha
+    private int obterIndiceValidoNoPonto(java.awt.Point ponto) {
+        int idx = listaPacientes.locationToIndex(ponto);
+        if (idx < 0 || idx >= modeloPacientes.size()) {
+            return -1;
+        }
+        Rectangle bounds = listaPacientes.getCellBounds(idx, idx);
+        return (bounds != null && bounds.contains(ponto)) ? idx : -1;
+    }
+
+    //2026-12-30 Guilherme: Sincroniza o destaque visual da lista com o paciente atualmente ativo
+    private void destacarPacienteAtualNaLista() {
+        if (pacienteSelecionado == null || modeloPacientes.isEmpty()) {
+            listaPacientes.clearSelection();
+            return;
+        }
+        Long idAtual = pacienteSelecionado.getId();
+        for (int i = 0; i < modeloPacientes.size(); i++) {
+            Paciente item = modeloPacientes.getElementAt(i);
+            if (item != null && ((idAtual != null && idAtual.equals(item.getId())) || item == pacienteSelecionado)) {
+                listaPacientes.setSelectedIndex(i);
+                listaPacientes.ensureIndexIsVisible(i);
+                return;
+            }
+        }
+        listaPacientes.clearSelection();
+    }
+
     public void abrirListaPacientes() {
         if (onAbrirLista != null) {
             onAbrirLista.run();
@@ -351,6 +426,7 @@ public class SeletorPacienteHeader extends JPanel {
             lblEstadoVazio.setPreferredSize(new Dimension(larguraPopup, 56));
             popupLista.add(lblEstadoVazio);
         } else {
+            destacarPacienteAtualNaLista();
             int linhasVisiveis = Math.min(modeloPacientes.size(), 7);
             int altura = (linhasVisiveis * 40) + 8;
             scrollLista.setPreferredSize(new Dimension(larguraPopup, altura));
@@ -362,20 +438,21 @@ public class SeletorPacienteHeader extends JPanel {
     }
 
     private void selecionarPacienteDaLista(Paciente escolhido) {
-        System.out.println("ENTROU EM selecionarPacienteDaLista!");
         popupLista.setVisible(false);
         if (escolhido == null) {
             return;
         }
+        //2026-12-30 Guilherme: Evita recarregar toda a ficha se o usuário clicou no paciente que já está aberto
+        if (pacienteSelecionado != null
+                && ((pacienteSelecionado.getId() != null && pacienteSelecionado.getId().equals(escolhido.getId()))
+                || pacienteSelecionado == escolhido)) {
+            return;
+        }
         setPacienteSelecionado(escolhido);
-        System.out.println("Callback registrado? " + (onPacienteSelecionado != null));
         if (onPacienteSelecionado != null) {
-            System.out.println("EXECUTANDO CALLBACK!");
-            onPacienteSelecionado.accept(escolhido);
-        } else {
-
-            System.out.println("CALLBACK NÃO REGISTRADO!");
-
+            //2026-12-30 Guilherme: Executa a troca no próximo ciclo da EDT para o popup fechar e repintar antes do carregamento
+            final Consumer<Paciente> callback = onPacienteSelecionado;
+            SwingUtilities.invokeLater(() -> callback.accept(escolhido));
         }
     }
 
@@ -403,17 +480,65 @@ public class SeletorPacienteHeader extends JPanel {
     //2026-12-08 Guilherme: Define a foto do paciente no avatar circular a partir de um array de bytes (ex: banco de dados)
     public void setImagemPaciente(byte[] bytesImagem) {
         if (bytesImagem == null || bytesImagem.length == 0) {
+            this.bytesImagemAtual = null;
             limparImagemPaciente();
             return;
         }
+        //2026-12-30 Guilherme: Evita redecodificar se a mesma imagem já estiver aplicada neste cabeçalho
+        if (this.imagemPaciente != null && (this.bytesImagemAtual == bytesImagem
+                || (this.bytesImagemAtual != null && Arrays.equals(this.bytesImagemAtual, bytesImagem)))) {
+            return;
+        }
+        //2026-12-30 Guilherme: Reutiliza miniatura em cache global compartilhada entre as 5 abas da Ficha
+        int hashAtual = Arrays.hashCode(bytesImagem);
+        synchronized (LOCK_CACHE_FOTO) {
+            if (ultimaImagemCacheGlobal != null && ultimoHashCacheGlobal == hashAtual
+                    && ultimoBytesCacheGlobal != null
+                    && (ultimoBytesCacheGlobal == bytesImagem || Arrays.equals(ultimoBytesCacheGlobal, bytesImagem))) {
+                this.bytesImagemAtual = bytesImagem;
+                this.imagemPaciente = ultimaImagemCacheGlobal;
+                pnlAvatar.repaint();
+                return;
+            }
+        }
         try {
             BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytesImagem));
-            this.imagemPaciente = img;
+            BufferedImage otimizada = criarMiniaturaAvatar(img);
+            this.bytesImagemAtual = bytesImagem;
+            this.imagemPaciente = otimizada;
+            synchronized (LOCK_CACHE_FOTO) {
+                ultimoBytesCacheGlobal = bytesImagem;
+                ultimoHashCacheGlobal = hashAtual;
+                ultimaImagemCacheGlobal = otimizada;
+            }
             pnlAvatar.repaint();
         } catch (Exception e) {
             System.err.println("Aviso ao carregar imagem do paciente no header: " + e.getMessage());
+            this.bytesImagemAtual = null;
             limparImagemPaciente();
         }
+    }
+
+    //2026-12-30 Guilherme: Pré-escala fotos grandes para 96x96 uma única vez, acelerando repaints do avatar
+    private static BufferedImage criarMiniaturaAvatar(BufferedImage origem) {
+        if (origem == null) {
+            return null;
+        }
+        int w = origem.getWidth();
+        int h = origem.getHeight();
+        if (w <= TAMANHO_AVATAR_CACHE && h <= TAMANHO_AVATAR_CACHE) {
+            return origem;
+        }
+        double escala = Math.max((double) TAMANHO_AVATAR_CACHE / w, (double) TAMANHO_AVATAR_CACHE / h);
+        int novoW = Math.max(1, (int) Math.round(w * escala));
+        int novoH = Math.max(1, (int) Math.round(h * escala));
+        BufferedImage thumb = new BufferedImage(novoW, novoH, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = thumb.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.drawImage(origem, 0, 0, novoW, novoH, null);
+        g2.dispose();
+        return thumb;
     }
 
     //2026-12-08 Guilherme: Define a foto do paciente no avatar circular a partir de um objeto Image
@@ -442,6 +567,7 @@ public class SeletorPacienteHeader extends JPanel {
 
     //2026-12-08 Guilherme: Remove a foto atual do avatar voltando para o ícone padrão
     public void limparImagemPaciente() {
+        this.bytesImagemAtual = null;
         this.imagemPaciente = null;
         pnlAvatar.repaint();
     }
@@ -470,6 +596,10 @@ public class SeletorPacienteHeader extends JPanel {
      * Preenche a lista suspensa com os pacientes que poderão ser escolhidos.
      */
     public void setListaPacientes(List<Paciente> pacientes) {
+        //2026-12-30 Guilherme: Evita reconstruir o DefaultListModel quando a lista de pacientes não sofreu alterações
+        if (listaEquivalenteAoModelo(pacientes)) {
+            return;
+        }
         modeloPacientes.clear();
         if (pacientes != null) {
             for (Paciente p : pacientes) {
@@ -478,6 +608,35 @@ public class SeletorPacienteHeader extends JPanel {
                 }
             }
         }
+    }
+
+    //2026-12-30 Guilherme: Compara rapidamente IDs e nomes para evitar eventos redundantes no JList
+    private boolean listaEquivalenteAoModelo(List<Paciente> pacientes) {
+        int tamanhoNovo = 0;
+        if (pacientes != null) {
+            for (Paciente p : pacientes) {
+                if (p != null) {
+                    tamanhoNovo++;
+                }
+            }
+        }
+        if (tamanhoNovo != modeloPacientes.size()) {
+            return false;
+        }
+        if (pacientes == null) {
+            return true;
+        }
+        int idx = 0;
+        for (Paciente p : pacientes) {
+            if (p == null) {
+                continue;
+            }
+            Paciente atual = modeloPacientes.getElementAt(idx++);
+            if (!Objects.equals(atual.getId(), p.getId()) || !Objects.equals(atual.getNome(), p.getNome())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

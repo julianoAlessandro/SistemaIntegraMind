@@ -12,6 +12,7 @@ import com.mycompany.sistemaintegramind.Model.dao.UsuarioDAO;
 import com.mycompany.sistemaintegramind.Model.dao.impl.UsuarioJPA;
 import com.mycompany.sistemaintegramind.Model.entidades.Usuarios;
 import com.mycompany.sistemaintegramind.View.MainMenu;
+import com.mycompany.sistemaintegramind.util.Utilitarios.CursorGlobalUtil;
 
 /**
  * @author Juliano
@@ -22,6 +23,8 @@ public class LoginView extends javax.swing.JPanel {
     private boolean senhaVisivel = false;
 
     public LoginView() {
+        //2027-01-02 Guilherme: Ativa cursor pointer global desde a tela de login
+        CursorGlobalUtil.instalar();
         initComponents();
 
         // Inicia o Pré-carregamento assíncrono da MainMenu em segundo plano

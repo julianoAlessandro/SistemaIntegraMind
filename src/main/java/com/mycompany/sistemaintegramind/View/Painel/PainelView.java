@@ -37,6 +37,8 @@ public class PainelView extends javax.swing.JPanel {
     private PainelGraficosCards.NovosPacientesCard graficoNovosPacientes;
     private PainelGraficosCards.TaxaFaltasCancelamentosCard graficoFaltasCancelamentos;
     private volatile boolean carregandoGraficos = false;
+    //2027-01-01 Guilherme: Reagenda automaticamente caso uma atualização seja solicitada durante outra em andamento
+    private volatile boolean atualizacaoGraficosPendente = false;
     
     //2026-12-11 Guilherme: Atualiza o usuário logado no painel de forma segura (aceita null no pré-carregamento)
     public void setUsuarioLogado(Usuarios usuarioLogado) {
@@ -142,9 +144,11 @@ public class PainelView extends javax.swing.JPanel {
     //2026-12-28 Guilherme: Carrega os dados dos 4 gráficos no banco em segundo plano para não travar a interface
     public void atualizarGraficos() {
         if (carregandoGraficos) {
+            atualizacaoGraficosPendente = true;
             return;
         }
         carregandoGraficos = true;
+        atualizacaoGraficosPendente = false;
 
         new SwingWorker<PainelDashboardDTO, Void>() {
             @Override
@@ -175,6 +179,10 @@ public class PainelView extends javax.swing.JPanel {
                     e.printStackTrace();
                 } finally {
                     carregandoGraficos = false;
+                    if (atualizacaoGraficosPendente) {
+                        atualizacaoGraficosPendente = false;
+                        atualizarGraficos();
+                    }
                 }
             }
         }.execute();

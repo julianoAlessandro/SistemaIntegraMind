@@ -16,8 +16,16 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.HeadlessException;
+import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.font.TextAttribute;
 import java.awt.geom.RoundRectangle2D;
@@ -509,9 +517,26 @@ public final class FichaProntuarioDesignUtil {
         painelCabecalho.add(painelTopoEsquerda, BorderLayout.WEST);
         painelCabecalho.add(painelTopoDireita, BorderLayout.EAST);
 
-        // Linha 2: Texto da evolução em largura total (opções agora estão no dropdown de 3 pontos)
-        JTextArea txtEvolucao = new JTextArea(evolucao.getEvolucaoSessao());
-        txtEvolucao.setRows(1);
+        // Linha 2: Texto da evolução com prévia limitada a 4 linhas e expansão inline ("Ler mais / Mostrar menos")
+        //2027-01-02 Guilherme: Mantém o histórico escaneável evitando que notas longas ocupem toda a tela
+        final String textoCompletoEvolucao = evolucao.getEvolucaoSessao() != null ? evolucao.getEvolucaoSessao() : "";
+        final boolean[] expandido = new boolean[]{false};
+        final int[] ultimaLarguraCalculada = new int[]{-1};
+
+        JTextArea txtEvolucao = new JTextArea(textoCompletoEvolucao) {
+            @Override
+            public Dimension getPreferredSize() {
+                int vw = (scrListaEvolucoes != null && scrListaEvolucoes.getViewport() != null)
+                        ? scrListaEvolucoes.getViewport().getWidth()
+                        : 0;
+                int larguraAlvo = vw > 160 ? Math.max(180, vw - 52) : (getWidth() > 120 ? getWidth() : 500);
+                setSize(new Dimension(larguraAlvo, Short.MAX_VALUE));
+                Dimension pref = super.getPreferredSize();
+                return new Dimension(larguraAlvo, Math.max(22, pref.height));
+            }
+        };
+        txtEvolucao.setRows(0);
+        txtEvolucao.setColumns(0);
         txtEvolucao.setLineWrap(true);
         txtEvolucao.setWrapStyleWord(true);
         txtEvolucao.setEditable(false);
@@ -520,9 +545,116 @@ public final class FichaProntuarioDesignUtil {
         txtEvolucao.setForeground(notaInativa ? new Color(100, 116, 139) : new Color(51, 65, 85));
         txtEvolucao.setBorder(new EmptyBorder(4, 0, 2, 0));
 
-        JPanel painelCorpoEBotoes = new JPanel(new BorderLayout(8, 0));
+        //2027-01-02 Guilherme: Botão discreto "Ler mais / Mostrar menos" harmonizado com o status do card
+        final Color corLinkExpandir = notaInativa
+                ? new Color(71, 85, 105)
+                : (notaRetificada ? new Color(29, 78, 216) : new Color(21, 128, 61));
+        final Color corHoverExpandir = notaInativa
+                ? new Color(226, 232, 240)
+                : (notaRetificada ? new Color(219, 234, 254) : new Color(220, 252, 231));
+        final Icon iconeChevronBaixo = criarIconeChevron(corLinkExpandir, true, 12, 12);
+        final Icon iconeChevronCima = criarIconeChevron(corLinkExpandir, false, 12, 12);
+
+        final JButton btnAlternarExpansao = new JButton("Ler mais") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                if (getModel().isRollover() || getModel().isPressed()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(corHoverExpandir);
+                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                    g2.dispose();
+                }
+                super.paintComponent(g);
+            }
+        };
+        btnAlternarExpansao.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnAlternarExpansao.setForeground(corLinkExpandir);
+        btnAlternarExpansao.setIcon(iconeChevronBaixo);
+        btnAlternarExpansao.setHorizontalTextPosition(javax.swing.SwingConstants.LEADING);
+        btnAlternarExpansao.setIconTextGap(5);
+        btnAlternarExpansao.setOpaque(false);
+        btnAlternarExpansao.setContentAreaFilled(false);
+        btnAlternarExpansao.setBorderPainted(false);
+        btnAlternarExpansao.setFocusPainted(false);
+        btnAlternarExpansao.setRolloverEnabled(true);
+        btnAlternarExpansao.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnAlternarExpansao.setBorder(new EmptyBorder(3, 8, 3, 8));
+
+        final JPanel painelRodapeExpansao = new JPanel(new BorderLayout());
+        painelRodapeExpansao.setOpaque(false);
+        painelRodapeExpansao.setBorder(new EmptyBorder(2, 0, 0, 0));
+        painelRodapeExpansao.add(btnAlternarExpansao, BorderLayout.WEST);
+        painelRodapeExpansao.setVisible(false);
+
+        final Runnable atualizarTextoCard = () -> {
+            int vw = (scrListaEvolucoes != null && scrListaEvolucoes.getViewport() != null)
+                    ? scrListaEvolucoes.getViewport().getWidth()
+                    : 0;
+            int larguraUtil = vw > 160 ? Math.max(180, vw - 56) : (painelContainer.getWidth() > 140 ? painelContainer.getWidth() - 48 : 500);
+            ultimaLarguraCalculada[0] = larguraUtil;
+            FontMetrics fm = txtEvolucao.getFontMetrics(txtEvolucao.getFont());
+            ResultadoPreviaCard previa = computarPreviaPorLinhas(textoCompletoEvolucao, fm, larguraUtil, 4);
+
+            if (!previa.truncado) {
+                expandido[0] = false;
+                if (!textoCompletoEvolucao.equals(txtEvolucao.getText())) {
+                    txtEvolucao.setText(textoCompletoEvolucao);
+                }
+                painelRodapeExpansao.setVisible(false);
+            } else {
+                painelRodapeExpansao.setVisible(true);
+                if (expandido[0]) {
+                    if (!textoCompletoEvolucao.equals(txtEvolucao.getText())) {
+                        txtEvolucao.setText(textoCompletoEvolucao);
+                    }
+                    btnAlternarExpansao.setText("Mostrar menos");
+                    btnAlternarExpansao.setIcon(iconeChevronCima);
+                } else {
+                    if (!previa.textoPrevia.equals(txtEvolucao.getText())) {
+                        txtEvolucao.setText(previa.textoPrevia);
+                    }
+                    btnAlternarExpansao.setText("Ler mais");
+                    btnAlternarExpansao.setIcon(iconeChevronBaixo);
+                }
+            }
+            txtEvolucao.setCaretPosition(0);
+        };
+
+        btnAlternarExpansao.addActionListener(e -> {
+            expandido[0] = !expandido[0];
+            atualizarTextoCard.run();
+            painelContainer.revalidate();
+            if (painelContainer.getParent() != null) {
+                painelContainer.getParent().revalidate();
+                painelContainer.getParent().repaint();
+            }
+            painelContainer.repaint();
+        });
+
+        painelContainer.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                int vw = (scrListaEvolucoes != null && scrListaEvolucoes.getViewport() != null)
+                        ? scrListaEvolucoes.getViewport().getWidth()
+                        : painelContainer.getWidth();
+                int larguraUtil = vw > 160 ? Math.max(180, vw - 56) : 500;
+                if (Math.abs(larguraUtil - ultimaLarguraCalculada[0]) > 6) {
+                    atualizarTextoCard.run();
+                    painelContainer.revalidate();
+                    if (painelContainer.getParent() != null) {
+                        painelContainer.getParent().revalidate();
+                    }
+                }
+            }
+        });
+
+        atualizarTextoCard.run();
+
+        JPanel painelCorpoEBotoes = new JPanel(new BorderLayout(0, 2));
         painelCorpoEBotoes.setOpaque(false);
         painelCorpoEBotoes.add(txtEvolucao, BorderLayout.CENTER);
+        painelCorpoEBotoes.add(painelRodapeExpansao, BorderLayout.SOUTH);
 
         JPanel painelJustificativa = new JPanel(new BorderLayout(6, 0));
         painelJustificativa.setOpaque(false);
@@ -544,6 +676,7 @@ public final class FichaProntuarioDesignUtil {
             lblData.setFont(lblData.getFont().deriveFont(atributos));
             lblTipo.setFont(lblTipo.getFont().deriveFont(atributos));
             txtEvolucao.setFont(txtEvolucao.getFont().deriveFont(atributos));
+            atualizarTextoCard.run();
 
             //2026-12-17 Juliano: Exibe a justificativa da inativação ou da retificação
             if (inativacao != null || retificacao != null) {
@@ -734,6 +867,129 @@ public final class FichaProntuarioDesignUtil {
         }
 
         return painelContainer;
+    }
+
+    //2027-01-02 Guilherme: Resultado do cálculo de prévia limitada por linhas reais para os cards do histórico
+    private static final class ResultadoPreviaCard {
+        final String textoPrevia;
+        final boolean truncado;
+
+        ResultadoPreviaCard(String textoPrevia, boolean truncado) {
+            this.textoPrevia = textoPrevia;
+            this.truncado = truncado;
+        }
+    }
+
+    //2027-01-02 Guilherme: Calcula truncamento fiel à largura em pixels (FontMetrics) e quebras de parágrafo
+    static ResultadoPreviaCard computarPreviaPorLinhas(String textoOriginal, FontMetrics fm, int larguraUtilPx, int maxLinhas) {
+        if (textoOriginal == null || textoOriginal.isEmpty() || maxLinhas <= 0) {
+            return new ResultadoPreviaCard(textoOriginal != null ? textoOriginal : "", false);
+        }
+        String normalizado = textoOriginal.replace("\r\n", "\n").replace("\r", "\n");
+        int maxW = Math.max(120, larguraUtilPx);
+
+        java.util.List<String> linhas = new java.util.ArrayList<>();
+        String[] paragrafos = normalizado.split("\n", -1);
+        boolean excedeu = false;
+
+        for (int p = 0; p < paragrafos.length; p++) {
+            String para = paragrafos[p];
+            if (para.isEmpty()) {
+                if (linhas.size() >= maxLinhas) {
+                    excedeu = true;
+                    break;
+                }
+                linhas.add("");
+                continue;
+            }
+            int idx = 0;
+            int len = para.length();
+            while (idx < len) {
+                if (linhas.size() >= maxLinhas) {
+                    excedeu = true;
+                    break;
+                }
+                int fim = idx;
+                int ultimoEspaco = -1;
+                while (fim < len) {
+                    char ch = para.charAt(fim);
+                    int w = fm != null ? fm.stringWidth(para.substring(idx, fim + 1)) : (fim - idx + 1) * 7;
+                    if (w > maxW && fim > idx) {
+                        break;
+                    }
+                    if (Character.isWhitespace(ch)) {
+                        ultimoEspaco = fim;
+                    }
+                    fim++;
+                }
+                if (fim < len && ultimoEspaco > idx) {
+                    linhas.add(para.substring(idx, ultimoEspaco));
+                    idx = ultimoEspaco + 1;
+                    while (idx < len && para.charAt(idx) == ' ') {
+                        idx++;
+                    }
+                } else {
+                    linhas.add(para.substring(idx, fim));
+                    idx = fim;
+                }
+            }
+            if (excedeu) {
+                break;
+            }
+        }
+
+        if (!excedeu) {
+            return new ResultadoPreviaCard(textoOriginal, false);
+        }
+
+        //2027-01-02 Guilherme: Ajusta a última linha visível para acomodar "..." sem quebrar para a 5ª linha
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < linhas.size() - 1; i++) {
+            sb.append(linhas.get(i)).append('\n');
+        }
+        String ultima = linhas.get(linhas.size() - 1).replaceAll("\\s+$", "");
+        String reticencias = "...";
+        int wRet = fm != null ? fm.stringWidth(reticencias) : 14;
+        while (!ultima.isEmpty()) {
+            int wUlt = fm != null ? fm.stringWidth(ultima) : ultima.length() * 7;
+            if (wUlt + wRet <= maxW) {
+                break;
+            }
+            ultima = ultima.substring(0, ultima.length() - 1);
+        }
+        // Evita cortar no meio de uma palavra curta quando houver espaço próximo ao final
+        int espacoFinal = ultima.lastIndexOf(' ');
+        if (espacoFinal > 0 && espacoFinal >= ultima.length() - 12 && ultima.length() > 16) {
+            ultima = ultima.substring(0, espacoFinal);
+        }
+        ultima = ultima.replaceAll("\\s+$", "");
+        sb.append(ultima).append(reticencias);
+        return new ResultadoPreviaCard(sb.toString(), true);
+    }
+
+    //2027-01-02 Guilherme: Desenha ícone vetorial de seta (chevron) para o botão "Ler mais / Mostrar menos"
+    private static Icon criarIconeChevron(Color cor, boolean paraBaixo, int w, int h) {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(cor);
+        g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int x1 = 2;
+        int xm = w / 2;
+        int x2 = w - 2;
+        if (paraBaixo) {
+            int yTop = h / 2 - 2;
+            int yBot = h / 2 + 3;
+            g2.drawLine(x1, yTop, xm, yBot);
+            g2.drawLine(xm, yBot, x2, yTop);
+        } else {
+            int yTop = h / 2 - 3;
+            int yBot = h / 2 + 2;
+            g2.drawLine(x1, yBot, xm, yTop);
+            g2.drawLine(xm, yTop, x2, yBot);
+        }
+        g2.dispose();
+        return new ImageIcon(img);
     }
 
     private static void instalarPlaceholderTextArea(final JTextArea area, final String placeholder) {
@@ -1202,10 +1458,23 @@ public final class FichaProntuarioDesignUtil {
             JTextField txtCrpProfissional
     ) {
         dialog.setTitle("Visualizar Nota");
-        dialog.setResizable(false);
+        //2027-01-02 Guilherme: Permite redimensionar a janela para leitura confortável de notas extensas
+        dialog.setResizable(true);
 
         if (txtHorarioCriacao.getText() != null && txtHorarioCriacao.getText().contains(".")) {
             txtHorarioCriacao.setText(txtHorarioCriacao.getText().substring(0, txtHorarioCriacao.getText().indexOf('.')));
+        }
+
+        //2027-01-02 Guilherme: Calcula dimensões confortáveis limitadas à área útil do monitor
+        int targetW = 760;
+        int targetH = 760;
+        try {
+            Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            if (usable != null && usable.width > 0 && usable.height > 0) {
+                targetW = Math.min(760, Math.max(620, (int) (usable.width * 0.88)));
+                targetH = Math.min(760, Math.max(580, (int) (usable.height * 0.88)));
+            }
+        } catch (HeadlessException ignored) {
         }
 
         JPanel root = new JPanel(new BorderLayout());
@@ -1213,68 +1482,101 @@ public final class FichaProntuarioDesignUtil {
 
         // 1. Cabeçalho verde com ícone de documento + lupa
         JPanel bannerHeader = criarBannerHeaderVerde("Visualizar Nota", criarIconeHeaderDocLupa(42, 42));
+        bannerHeader.setPreferredSize(new Dimension(targetW, 64));
         root.add(bannerHeader, BorderLayout.NORTH);
 
-        // 2. Corpo branco
-        JPanel body = new JPanel();
-        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        //2027-01-02 Guilherme: Layout GridBag proporcional para priorizar área de leitura clínica
+        JPanel body = new JPanel(new GridBagLayout());
         body.setBackground(Color.WHITE);
-        body.setBorder(new EmptyBorder(18, 26, 16, 26));
+        body.setBorder(new EmptyBorder(16, 26, 14, 26));
 
-        // 4 linhas de metadados no topo
-        body.add(criarLinhaMetadadoVisualizar(
-                criarIconeHashtagVerde(17, 17),
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.NORTHWEST;
+
+        //2027-01-02 Guilherme: Grade compacta 2x2 de metadados (libera espaço vertical e evita cortes laterais)
+        JPanel gridMetadados = new JPanel(new GridLayout(2, 2, 16, 10));
+        gridMetadados.setOpaque(false);
+        gridMetadados.add(criarCelulaMetadadoVisualizar(
+                criarIconeHashtagVerde(15, 15),
                 lblIdNota,
-                "ID NOTA:",
-                txtIDNota,
-                160
+                "ID NOTA",
+                txtIDNota
         ));
-        body.add(Box.createVerticalStrut(10));
-
-        body.add(criarLinhaMetadadoVisualizar(
-                criarIconeCalendarioVerde(17, 17),
-                lblData,
-                "Data da criação da nota:",
-                txtData,
-                250
-        ));
-        body.add(Box.createVerticalStrut(10));
-
-        body.add(criarLinhaMetadadoVisualizar(
-                criarIconeRelogioTransparente(new Color(13, 122, 59), 17, 17),
-                lblHorario,
-                "Horário de criação da nota:",
-                txtHorarioCriacao,
-                235
-        ));
-        body.add(Box.createVerticalStrut(10));
-
-        body.add(criarLinhaMetadadoVisualizar(
-                criarIconeTagVerde(17, 17),
+        gridMetadados.add(criarCelulaMetadadoVisualizar(
+                criarIconeTagVerde(15, 15),
                 lblTipo,
-                "Tipo da nota:",
-                txtTipoNotaClinica,
-                380
+                "Tipo da nota",
+                txtTipoNotaClinica
         ));
-        body.add(Box.createVerticalStrut(18));
+        gridMetadados.add(criarCelulaMetadadoVisualizar(
+                criarIconeCalendarioVerde(15, 15),
+                lblData,
+                "Data da criação",
+                txtData
+        ));
+        gridMetadados.add(criarCelulaMetadadoVisualizar(
+                criarIconeRelogioTransparente(new Color(13, 122, 59), 15, 15),
+                lblHorario,
+                "Horário de criação",
+                txtHorarioCriacao
+        ));
+
+        gbc.gridy = 0;
+        gbc.weighty = 0.0;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        body.add(gridMetadados, gbc);
+
+        //2027-01-02 Guilherme: Balanceia dinamicamente o espaço entre Evolução Clínica e Observação conforme o volume de texto
+        int lenEvo = txtEvolucaoClinica.getText() != null ? txtEvolucaoClinica.getText().trim().length() : 0;
+        int lenObs = txtObservacao.getText() != null ? txtObservacao.getText().trim().length() : 0;
+        double weightEvo = 0.60;
+        double weightObs = 0.40;
+        int alturaEvo = 230;
+        int alturaObs = 155;
+        if (lenObs > 180 && lenObs > lenEvo * 1.5) {
+            weightEvo = 0.42;
+            weightObs = 0.58;
+            alturaEvo = 165;
+            alturaObs = 225;
+        } else if (lenEvo > 350 && lenObs <= 80) {
+            weightEvo = 0.70;
+            weightObs = 0.30;
+            alturaEvo = 270;
+            alturaObs = 115;
+        }
 
         // Seção 1: Relatório evolução clínica
-        body.add(criarTituloSecaoVisualizar(criarIconeGraficoBarrasVerde(18, 18), lblRelatorio, "Relatório evolução clínica:"));
-        body.add(Box.createVerticalStrut(8));
-        body.add(criarBoxTextoComIconeDocumento(scrollEvolucao, txtEvolucaoClinica, 92));
-        body.add(Box.createVerticalStrut(16));
+        gbc.gridy = 1;
+        gbc.weighty = 0.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(0, 0, 6, 0);
+        body.add(criarTituloSecaoVisualizar(criarIconeGraficoBarrasVerde(18, 18), lblRelatorio, "Relatório evolução clínica:"), gbc);
+
+        gbc.gridy = 2;
+        gbc.weighty = weightEvo;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        body.add(criarBoxTextoComIconeDocumento(scrollEvolucao, txtEvolucaoClinica, alturaEvo, 110), gbc);
 
         // Seção 2: Observação
-        body.add(criarTituloSecaoVisualizar(criarIconeOlhoVerde(20, 16), lblObservacao, "Observação:"));
-        body.add(Box.createVerticalStrut(8));
-        body.add(criarBoxTextoComIconeDocumento(scrollObservacao, txtObservacao, 80));
-        body.add(Box.createVerticalStrut(14));
+        gbc.gridy = 3;
+        gbc.weighty = 0.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(0, 0, 6, 0);
+        body.add(criarTituloSecaoVisualizar(criarIconeOlhoVerde(20, 16), lblObservacao, "Observação:"), gbc);
+
+        gbc.gridy = 4;
+        gbc.weighty = weightObs;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        body.add(criarBoxTextoComIconeDocumento(scrollObservacao, txtObservacao, alturaObs, 95), gbc);
 
         // Seção 3: Nome e CRP do profissional
-        JPanel rowProfCrp = new JPanel(new BorderLayout(12, 0));
+        JPanel rowProfCrp = new JPanel(new BorderLayout(14, 0));
         rowProfCrp.setOpaque(false);
-        rowProfCrp.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rowProfCrp.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
 
         JPanel colNome = new JPanel(new BorderLayout(8, 0));
         colNome.setOpaque(false);
@@ -1289,7 +1591,7 @@ public final class FichaProntuarioDesignUtil {
         leftNome.add(lblNomeProfissional);
         estilizarTextFieldSomenteLeitura(txtNomeProfissional);
         Container boxNome = criarBoxCampoLeitura(txtNomeProfissional, null);
-        boxNome.setPreferredSize(new Dimension(210, 34));
+        boxNome.setPreferredSize(new Dimension(260, 34));
         colNome.add(leftNome, BorderLayout.WEST);
         colNome.add(boxNome, BorderLayout.CENTER);
 
@@ -1300,13 +1602,18 @@ public final class FichaProntuarioDesignUtil {
         lblCrpProfissional.setForeground(new Color(15, 23, 42));
         estilizarTextFieldSomenteLeitura(txtCrpProfissional);
         Container boxCrp = criarBoxCampoLeitura(txtCrpProfissional, null);
-        boxCrp.setPreferredSize(new Dimension(135, 34));
+        boxCrp.setPreferredSize(new Dimension(160, 34));
         colCrp.add(lblCrpProfissional, BorderLayout.WEST);
         colCrp.add(boxCrp, BorderLayout.CENTER);
 
         rowProfCrp.add(colNome, BorderLayout.CENTER);
         rowProfCrp.add(colCrp, BorderLayout.EAST);
-        body.add(rowProfCrp);
+
+        gbc.gridy = 5;
+        gbc.weighty = 0.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        body.add(rowProfCrp, gbc);
 
         root.add(body, BorderLayout.CENTER);
 
@@ -1315,7 +1622,7 @@ public final class FichaProntuarioDesignUtil {
         footer.setBackground(new Color(231, 246, 236));
         footer.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(209, 235, 218)),
-                new EmptyBorder(10, 24, 10, 24)
+                new EmptyBorder(9, 24, 9, 24)
         ));
 
         JPanel infoRight = new JPanel();
@@ -1341,46 +1648,45 @@ public final class FichaProntuarioDesignUtil {
         root.add(footer, BorderLayout.SOUTH);
 
         dialog.setContentPane(root);
-        dialog.setMinimumSize(new Dimension(595, 650));
-        dialog.setPreferredSize(new Dimension(595, 650));
+        dialog.setMinimumSize(new Dimension(620, 560));
+        dialog.setPreferredSize(new Dimension(targetW, targetH));
         dialog.pack();
     }
 
-    private static JPanel criarLinhaMetadadoVisualizar(
+    //2027-01-02 Guilherme: Célula compacta de metadado (ícone + rótulo sutil acima do valor) para grade 2x2
+    private static JPanel criarCelulaMetadadoVisualizar(
             Icon icone,
             JLabel lbl,
             String textoLabel,
-            JTextField txt,
-            int larguraBox
+            JTextField txt
     ) {
-        JPanel row = new JPanel(new BorderLayout(10, 0));
-        row.setOpaque(false);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        JPanel cell = new JPanel(new BorderLayout(10, 0));
+        cell.setOpaque(false);
 
-        JPanel left = new JPanel();
-        left.setLayout(new BoxLayout(left, BoxLayout.X_AXIS));
-        left.setOpaque(false);
-        left.add(criarCirculoIconeVerde(icone, 36));
-        left.add(Box.createHorizontalStrut(12));
+        JPanel icoWrap = new JPanel(new BorderLayout());
+        icoWrap.setOpaque(false);
+        icoWrap.setBorder(new EmptyBorder(12, 0, 0, 0));
+        icoWrap.add(criarCirculoIconeVerde(icone, 32), BorderLayout.NORTH);
 
         lbl.setText(textoLabel);
-        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        lbl.setForeground(new Color(15, 23, 42));
-        left.add(lbl);
-        left.add(Box.createHorizontalStrut(12));
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lbl.setForeground(new Color(100, 116, 139));
+        lbl.setBorder(new EmptyBorder(0, 2, 3, 0));
 
         estilizarTextFieldSomenteLeitura(txt);
+        txt.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txt.setBorder(new EmptyBorder(3, 10, 3, 8));
         Container box = criarBoxCampoLeitura(txt, null);
-        box.setPreferredSize(new Dimension(larguraBox, 36));
+        box.setPreferredSize(new Dimension(120, 32));
 
-        JPanel rightWrap = new JPanel(new BorderLayout());
-        rightWrap.setOpaque(false);
-        rightWrap.add(box, BorderLayout.WEST);
+        JPanel rightStack = new JPanel(new BorderLayout());
+        rightStack.setOpaque(false);
+        rightStack.add(lbl, BorderLayout.NORTH);
+        rightStack.add(box, BorderLayout.CENTER);
 
-        row.add(left, BorderLayout.WEST);
-        row.add(rightWrap, BorderLayout.CENTER);
-        return row;
+        cell.add(icoWrap, BorderLayout.WEST);
+        cell.add(rightStack, BorderLayout.CENTER);
+        return cell;
     }
 
     private static JPanel criarTituloSecaoVisualizar(Icon icone, JLabel lbl, String texto) {
@@ -1406,7 +1712,7 @@ public final class FichaProntuarioDesignUtil {
 
         JLabel icoLbl = new JLabel(icone);
         lbl.setText(texto);
-        lbl.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lbl.setForeground(new Color(13, 104, 50));
 
         headerSecao.add(barraVertical);
@@ -1417,35 +1723,48 @@ public final class FichaProntuarioDesignUtil {
         return headerSecao;
     }
 
-    private static Container criarBoxTextoComIconeDocumento(JScrollPane scroll, JTextArea area, int alturaPref) {
+    //2027-01-02 Guilherme: Caixa de leitura clínica ampla sem scroll falso e com rolagem suave sob demanda
+    private static Container criarBoxTextoComIconeDocumento(JScrollPane scroll, JTextArea area, int alturaPref, int alturaMin) {
         area.setEditable(false);
+        area.setRows(0);
+        area.setColumns(0);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setOpaque(false);
         area.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         area.setForeground(new Color(15, 23, 42));
-        area.setBorder(new EmptyBorder(4, 6, 4, 6));
+        area.setBorder(new EmptyBorder(4, 6, 6, 8));
+        try {
+            area.setCaretPosition(0);
+        } catch (IllegalArgumentException ignored) {
+        }
 
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         ComponenteUtil.formatarScrollInvisivel(scroll);
+        if (scroll.getVerticalScrollBar() != null) {
+            scroll.getVerticalScrollBar().setUnitIncrement(16);
+        }
 
-        JLabel icoDoc = new JLabel(criarIconeDocumentoVerdePreenchido(24, 28));
+        JLabel icoDoc = new JLabel(criarIconeDocumentoVerdePreenchido(20, 24));
         icoDoc.setVerticalAlignment(javax.swing.SwingConstants.TOP);
-        icoDoc.setBorder(new EmptyBorder(4, 6, 0, 6));
+        icoDoc.setBorder(new EmptyBorder(5, 4, 0, 2));
 
         Container box = new Container();
         box.removeShadow();
-        box.setBackground(new Color(241, 245, 249));
+        box.setBackground(new Color(248, 250, 252));
         box.setBorderRadius(12);
         box.setBorder(new Color(203, 213, 225), 1);
         box.setLayout(new BorderLayout(6, 0));
-        box.setBorder(new EmptyBorder(8, 10, 8, 10));
+        box.setBorder(new EmptyBorder(8, 10, 8, 8));
         box.add(icoDoc, BorderLayout.WEST);
         box.add(scroll, BorderLayout.CENTER);
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
-        box.setPreferredSize(new Dimension(540, alturaPref));
+        box.setMinimumSize(new Dimension(200, alturaMin));
+        box.setPreferredSize(new Dimension(680, alturaPref));
         return box;
     }
 

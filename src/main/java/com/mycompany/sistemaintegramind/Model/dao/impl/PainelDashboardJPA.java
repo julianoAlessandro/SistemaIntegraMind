@@ -83,6 +83,10 @@ public class PainelDashboardJPA {
                 }
 
                 BigDecimal valor = linha[1] != null ? (BigDecimal) linha[1] : BigDecimal.ZERO;
+                //2027-01-01 Guilherme: Evita que valores negativos corrompam o faturamento ou as proporções do donut
+                if (valor.compareTo(BigDecimal.ZERO) < 0) {
+                    valor = BigDecimal.ZERO;
+                }
                 StatusPagamento statusPagamento = (StatusPagamento) linha[2];
                 StatusAgendamento statusAgendamento = (StatusAgendamento) linha[3];
 
@@ -93,32 +97,34 @@ public class PainelDashboardJPA {
                     totalCancelamentos[idx]++;
                 }
 
-                boolean agendamentoFaturavel = statusAgendamento == StatusAgendamento.AGENDADO
-                        || statusAgendamento == StatusAgendamento.REALIZADO;
+                //2027-01-01 Guilherme: Regra simétrica entre Pago e Pendente (exclui apenas cancelados, alinhado ao card de Receita)
+                boolean cobrancaValida = statusAgendamento != StatusAgendamento.CANCELADO;
 
-                if (statusPagamento == StatusPagamento.PAGO && agendamentoFaturavel) {
+                if (statusPagamento == StatusPagamento.PAGO && cobrancaValida) {
                     faturamento[idx] = faturamento[idx].add(valor);
                     if (ym.equals(mesAtual)) {
                         valorPagoMesAtual = valorPagoMesAtual.add(valor);
                     }
                 } else if (statusPagamento == StatusPagamento.PENDENTE
-                        && statusAgendamento != StatusAgendamento.CANCELADO
+                        && cobrancaValida
                         && ym.equals(mesAtual)) {
                     valorPendenteMesAtual = valorPendenteMesAtual.add(valor);
                 }
             }
 
             //2026-12-28 Guilherme: Consulta de datas de criação de pacientes ativos nos últimos 6 meses
+            //2027-01-01 Guilherme: Usa limite superior exclusivo (< 1º dia do próximo mês) para evitar arredondamento de LocalTime.MAX no MySQL
+            LocalDateTime fimExclusivo = mesAtual.plusMonths(1).atDay(1).atStartOfDay();
             String jpqlPacientes = "SELECT p.dataCriacao "
                     + "FROM Paciente p "
                     + "WHERE p.statuspaciente = :ativo "
                     + "AND p.dataCriacao >= :inicioDateTime "
-                    + "AND p.dataCriacao <= :fimDateTime";
+                    + "AND p.dataCriacao < :fimExclusivo";
 
             List<LocalDateTime> datasCriacaoPacientes = em.createQuery(jpqlPacientes, LocalDateTime.class)
                     .setParameter("ativo", StatusPacienteAgendamentoDocumento.ATIVO)
                     .setParameter("inicioDateTime", dataInicio.atStartOfDay())
-                    .setParameter("fimDateTime", dataFim.atTime(LocalTime.MAX))
+                    .setParameter("fimExclusivo", fimExclusivo)
                     .getResultList();
 
             for (LocalDateTime dataCriacao : datasCriacaoPacientes) {

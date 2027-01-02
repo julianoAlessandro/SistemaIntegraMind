@@ -16,6 +16,10 @@ import com.mycompany.sistemaintegramind.Model.entidades.PerguntaAnamnese;
 import com.mycompany.sistemaintegramind.Model.entidades.RespostaAnamnese;
 import com.mycompany.sistemaintegramind.View.Componentes.ComponenteUtil;
 import com.mycompany.sistemaintegramind.util.Utilitarios.AtualizarHeaderFichaPaciente;
+//2026-12-30 Guilherme: Import do utilitario moderno do construtor de anamnese e motor de preenchimento automatico
+import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.AnamneseConstrutorDesignUtil;
+import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.AnamneseConstrutorDesignUtil.CampoPacienteAuto;
+import javax.swing.JMenuItem;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -204,6 +208,35 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         }
     }
 
+    //2026-12-30 Guilherme: Wrapper Scrollable que trava a largura do conteudo na largura visivel da viewport (evita cortes na borda direita)
+    private static class ScrollableViewportWrapper extends JPanel implements javax.swing.Scrollable {
+        public ScrollableViewportWrapper(JPanel conteudo) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(conteudo, BorderLayout.CENTER);
+        }
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 20;
+        }
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(40, visibleRect.height - 40);
+        }
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
     private static final String PREFIXO_COMPLEMENTO = "COMPLEMENTO:";
     private static final String PREFIXO_OPCAO_MULTIPLA = "MULTIPLA:";
     private static final String PREFIXO_COLUNA = "COL:";
@@ -330,6 +363,11 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
     // Estado estilo Microsoft Forms no construtor: -1 = todas em pré-visualização; >= 0 = índice da pergunta em edição
     private int indicePerguntaSelecionadaConstrutor = -1;
+    //2026-12-30 Guilherme: Controla supressao temporaria do auto-preenchimento apos limpeza manual
+    private boolean suprimirAutoPreenchimentoAtual = false;
+    //2026-12-30 Guilherme: Slots fixos no construtor para trocar apenas os cards afetados sem reconstruir a tela inteira (zero jank)
+    private JPanel slotBarraConstrutor = null;
+    private final List<JPanel> slotsPerguntasConstrutor = new ArrayList<>();
     private JTextField campoEnunciadoAtivoConstrutor = null;
 
     // Popup pesquisável para o dropdown "Anamneses Desativadas"
@@ -389,6 +427,8 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         this.respostaVisualizada = null;
         this.respostasPreenchimento.clear();
         this.editoresPerguntas.clear();
+        //2026-12-30 Guilherme: Reabilita auto-preenchimento ao trocar de paciente no cabecalho
+        this.suprimirAutoPreenchimentoAtual = false;
 
         AtualizarHeaderFichaPaciente.atualizarHeaderPaciente(novoPaciente, seletorPacienteHeader);
         carregarEstadoInicialPaciente();
@@ -404,6 +444,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
         ComponenteUtil.formatarScrollInvisivel(scrPerguntas);
         scrPerguntas.getVerticalScrollBar().setUnitIncrement(20);
+        scrPerguntas.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        //2026-12-30 Guilherme: Envolve pnlConteudoAnamnese em Scrollable que trava a largura na viewport evitando qualquer corte a direita
+        scrPerguntas.setViewportView(new ScrollableViewportWrapper(pnlConteudoAnamnese));
 
         timerPersistenciaRascunho = new Timer(200, e -> salvarCachePreenchimentoNoDisco());
         timerPersistenciaRascunho.setRepeats(false);
@@ -1190,11 +1233,13 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 List<String> opcoesCopia = p.getOpcoes() != null
                         ? new ArrayList<>(p.getOpcoes())
                         : new ArrayList<>();
+                //2026-12-30 Guilherme: Preserva campoAutoPreenchimento ao copiar formulario como rascunho
                 copia.adicionarPergunta(new PerguntaAnamnese(
                         p.getEnunciado(),
                         ordem++,
                         p.getTipoPergunta(),
-                        opcoesCopia
+                        opcoesCopia,
+                        p.getCampoAutoPreenchimento()
                 ));
             }
         }
@@ -1583,11 +1628,13 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 List<String> opcoesCopia = p.getOpcoes() != null
                         ? new ArrayList<>(p.getOpcoes())
                         : new ArrayList<>();
+                //2026-12-30 Guilherme: Preserva campoAutoPreenchimento ao abrir formulario no construtor
                 this.formularioAtual.adicionarPergunta(new PerguntaAnamnese(
                         p.getEnunciado(),
                         ordem++,
                         p.getTipoPergunta(),
-                        opcoesCopia
+                        opcoesCopia,
+                        p.getCampoAutoPreenchimento()
                 ));
             }
         }
@@ -1597,8 +1644,12 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             txtTituloAnamnese.setText(this.formularioAtual.getTitulo());
             txtTituloAnamnese.setEditable(true);
             txtTituloAnamnese.setOpaque(true);
-            txtTituloAnamnese.setBackground(Color.WHITE);
-            txtTituloAnamnese.setBorder(null);
+            //2026-12-30 Guilherme: Estilo moderno com destaque sutil para o titulo editavel no construtor
+            txtTituloAnamnese.setBackground(new Color(248, 251, 249));
+            txtTituloAnamnese.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA, 1, true),
+                    new EmptyBorder(4, 10, 4, 10)
+            ));
             txtDataAbertura.setEditable(true);
             txtDataAbertura.setText(this.formularioAtual.getDataAbertura().format(FORMATO_DATA));
         } finally {
@@ -1618,34 +1669,212 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         renderizarConstrutorGoogleForms();
     }
 
+    //2026-12-30 Guilherme: Selecao de pergunta sem jank — troca apenas os 1 ou 2 slots afetados no lugar, preservando exatamente a posicao visual na tela
     private void selecionarPerguntaConstrutor(int novoIndice) {
         if (!modoEdicaoQuestionario || formularioAtual == null) {
             return;
         }
+        List<PerguntaAnamnese> perguntas = formularioAtual.getPerguntas();
+        if (novoIndice >= perguntas.size()) {
+            novoIndice = perguntas.size() - 1;
+        }
+        if (novoIndice == this.indicePerguntaSelecionadaConstrutor) {
+            return;
+        }
+
         sincronizarEdicaoAtualNoFormulario();
-        final int scrollAtual = scrPerguntas.getVerticalScrollBar().getValue();
+
+        // Fallback seguro caso os slots ainda nao estejam montados ou dessincronizados
+        if (slotsPerguntasConstrutor.size() != perguntas.size()) {
+            this.indicePerguntaSelecionadaConstrutor = novoIndice;
+            editoresPerguntas.clear();
+            renderizarConstrutorGoogleForms();
+            return;
+        }
+
+        final int indiceAnterior = this.indicePerguntaSelecionadaConstrutor;
+        javax.swing.JViewport viewport = scrPerguntas.getViewport();
+        int viewYAntes = viewport.getViewPosition().y;
+        int viewportH = viewport.getExtentSize().height;
+
+        // Ancora a posicao exata na tela do card clicado (ou do card anterior se clicou fora)
+        JPanel slotAncora = (novoIndice >= 0) ? slotsPerguntasConstrutor.get(novoIndice)
+                : (indiceAnterior >= 0 ? slotsPerguntasConstrutor.get(indiceAnterior) : null);
+        int offsetAncoraNaTela = (slotAncora != null) ? (slotAncora.getY() - viewYAntes) : 0;
+
         this.indicePerguntaSelecionadaConstrutor = novoIndice;
         editoresPerguntas.clear();
-        renderizarConstrutorGoogleForms();
-        SwingUtilities.invokeLater(() -> {
-            scrPerguntas.getVerticalScrollBar().setValue(scrollAtual);
-            if (campoEnunciadoAtivoConstrutor != null) {
-                campoEnunciadoAtivoConstrutor.requestFocusInWindow();
+        campoEnunciadoAtivoConstrutor = null;
+
+        // 1. Recolhe apenas o card anteriormente aberto para Pre-visualizacao
+        if (indiceAnterior >= 0 && indiceAnterior < perguntas.size()) {
+            PerguntaAnamnese pAnt = perguntas.get(indiceAnterior);
+            int numAnt = calcularNumeroPerguntaVisivel(perguntas, indiceAnterior);
+            JPanel slotAnt = slotsPerguntasConstrutor.get(indiceAnterior);
+            slotAnt.removeAll();
+            slotAnt.add(criarCardPreVisualizacaoConstrutor(indiceAnterior, numAnt, pAnt), BorderLayout.CENTER);
+            slotAnt.revalidate();
+        }
+
+        // 2. Expande apenas o card recem-clicado para Edicao com destaque suave (paint-only)
+        AnamneseConstrutorDesignUtil.ModernBuilderCard cardEdicaoAberto = null;
+        if (novoIndice >= 0 && novoIndice < perguntas.size()) {
+            PerguntaAnamnese pNovo = perguntas.get(novoIndice);
+            int numNovo = calcularNumeroPerguntaVisivel(perguntas, novoIndice);
+            JPanel slotNovo = slotsPerguntasConstrutor.get(novoIndice);
+            slotNovo.removeAll();
+            JPanel cardEd = criarCardEditorPergunta(novoIndice, numNovo, pNovo);
+            if (cardEd instanceof AnamneseConstrutorDesignUtil.ModernBuilderCard) {
+                cardEdicaoAberto = (AnamneseConstrutorDesignUtil.ModernBuilderCard) cardEd;
             }
-        });
+            slotNovo.add(cardEd, BorderLayout.CENTER);
+            slotNovo.revalidate();
+        }
+
+        // 3. Atualiza os contadores da barra superior no lugar (ex.: se o usuario alterou auto-preenchimento)
+        atualizarBarraConstrutorNoLugar(perguntas);
+
+        // 4. Layout sincrono na EDT antes da pintura para evitar qualquer frame saltando
+        java.awt.Component viewRaiz = viewport.getView();
+        if (viewRaiz instanceof Container) {
+            ((Container) viewRaiz).invalidate();
+            ((Container) viewRaiz).validate();
+            ((Container) viewRaiz).doLayout();
+        }
+        pnlConteudoAnamnese.validate();
+        pnlConteudoAnamnese.doLayout();
+
+        // 5. Mantem o card clicado exatamente sob o cursor (e garante que nao fique cortado fora da tela)
+        int maxViewY = Math.max(0, pnlConteudoAnamnese.getPreferredSize().height - viewportH);
+        int novoViewY = viewYAntes;
+        if (slotAncora != null) {
+            int cardYDepois = slotAncora.getY();
+            int cardHDepois = slotAncora.getHeight();
+            novoViewY = cardYDepois - offsetAncoraNaTela;
+
+            // Se o card recem-aberto ficar parcialmente cortado embaixo, ajusta suavemente o minimo necessario
+            if (novoIndice >= 0 && viewportH > 0) {
+                int margem = 14;
+                if (cardYDepois + cardHDepois + margem > novoViewY + viewportH) {
+                    novoViewY = Math.min(cardYDepois - margem, (cardYDepois + cardHDepois + margem) - viewportH);
+                }
+                if (cardYDepois - margem < novoViewY) {
+                    novoViewY = cardYDepois - margem;
+                }
+            }
+        }
+        novoViewY = Math.max(0, Math.min(novoViewY, maxViewY));
+        viewport.setViewPosition(new Point(0, novoViewY));
+        pnlConteudoAnamnese.repaint();
+
+        if (cardEdicaoAberto != null) {
+            cardEdicaoAberto.iniciarAnimacaoEntradaSuave();
+        }
+
+        // 6. Foca o campo de enunciado sem disparar scrollRectToVisible brusco do Swing
+        if (campoEnunciadoAtivoConstrutor != null) {
+            final JTextField campoFoco = campoEnunciadoAtivoConstrutor;
+            final int viewYFixado = novoViewY;
+            boolean autoScrollAnt = campoFoco.getAutoscrolls();
+            campoFoco.setAutoscrolls(false);
+            campoFoco.requestFocusInWindow();
+            viewport.setViewPosition(new Point(0, viewYFixado));
+            campoFoco.setAutoscrolls(autoScrollAnt);
+        }
     }
 
+    //2026-12-30 Guilherme: Atualiza apenas o slot de uma pergunta ja aberta (ex.: ao mudar tipo ou adicionar/remover opcao) sem reconstruir os demais cards
+    private void atualizarSlotPerguntaAbertaNoLugar(int indicePergunta) {
+        if (!modoEdicaoQuestionario || formularioAtual == null) {
+            return;
+        }
+        List<PerguntaAnamnese> perguntas = formularioAtual.getPerguntas();
+        if (indicePergunta < 0 || indicePergunta >= perguntas.size() || slotsPerguntasConstrutor.size() != perguntas.size()) {
+            editoresPerguntas.clear();
+            renderizarConstrutorGoogleForms();
+            return;
+        }
+
+        javax.swing.JViewport viewport = scrPerguntas.getViewport();
+        int viewYAntes = viewport.getViewPosition().y;
+        int viewportH = viewport.getExtentSize().height;
+        JPanel slot = slotsPerguntasConstrutor.get(indicePergunta);
+        int offsetNaTela = slot.getY() - viewYAntes;
+
+        editoresPerguntas.clear();
+        campoEnunciadoAtivoConstrutor = null;
+        slot.removeAll();
+        int numVisivel = calcularNumeroPerguntaVisivel(perguntas, indicePergunta);
+        slot.add(criarCardEditorPergunta(indicePergunta, numVisivel, perguntas.get(indicePergunta)), BorderLayout.CENTER);
+        slot.revalidate();
+
+        atualizarBarraConstrutorNoLugar(perguntas);
+
+        pnlConteudoAnamnese.invalidate();
+        pnlConteudoAnamnese.validate();
+        pnlConteudoAnamnese.doLayout();
+
+        int maxViewY = Math.max(0, pnlConteudoAnamnese.getPreferredSize().height - viewportH);
+        int novoViewY = Math.max(0, Math.min(slot.getY() - offsetNaTela, maxViewY));
+        viewport.setViewPosition(new Point(0, novoViewY));
+        pnlConteudoAnamnese.repaint();
+    }
+
+    private void atualizarBarraConstrutorNoLugar(List<PerguntaAnamnese> perguntas) {
+        if (slotBarraConstrutor != null) {
+            slotBarraConstrutor.removeAll();
+            slotBarraConstrutor.add(criarBarraFerramentasConstrutor(perguntas), BorderLayout.CENTER);
+            slotBarraConstrutor.revalidate();
+        }
+    }
+
+    private int calcularNumeroPerguntaVisivel(List<PerguntaAnamnese> perguntas, int indiceAlvo) {
+        int num = 0;
+        for (int i = 0; i <= indiceAlvo && i < perguntas.size(); i++) {
+            if (perguntas.get(i).getTipoPergunta() != TipoPerguntaAnamnese.SECAO_TITULO) {
+                num++;
+            }
+        }
+        return num;
+    }
+
+    //2026-12-30 Guilherme: Cria um wrapper estavel para cada card do construtor permitindo troca in-place sem flicker
+    private JPanel criarSlotEstavelConstrutor(JPanel conteudo) {
+        JPanel slot = new JPanel(new BorderLayout()) {
+            @Override
+            public Dimension getMaximumSize() {
+                Dimension pref = getPreferredSize();
+                return new Dimension(Integer.MAX_VALUE, pref.height);
+            }
+        };
+        slot.setOpaque(false);
+        slot.setAlignmentX(Component.LEFT_ALIGNMENT);
+        if (conteudo != null) {
+            slot.add(conteudo, BorderLayout.CENTER);
+        }
+        return slot;
+    }
+
+    //2026-12-30 Guilherme: Renderizacao modernizada do Construtor de Anamnese com slots estaveis, barra rapida e auto-preenchimento
     private void renderizarConstrutorGoogleForms() {
         sincronizarEdicaoAtualNoFormulario();
 
         editoresPerguntas.clear();
+        slotsPerguntasConstrutor.clear();
+        slotBarraConstrutor = null;
         campoEnunciadoAtivoConstrutor = null;
         pnlConteudoAnamnese.removeAll();
         pnlConteudoAnamnese.setLayout(new BoxLayout(pnlConteudoAnamnese, BoxLayout.Y_AXIS));
-        pnlConteudoAnamnese.setBackground(Color.WHITE);
-        pnlConteudoAnamnese.setBorder(new EmptyBorder(12, 24, 12, 24));
+        pnlConteudoAnamnese.setBackground(AnamneseConstrutorDesignUtil.COR_FUNDO_CANVAS);
+        //2026-12-30 Guilherme: Margem direita extra para respiro visual em relacao a barra de rolagem
+        pnlConteudoAnamnese.setBorder(new EmptyBorder(14, 20, 18, 26));
 
-        // Clicar no fundo branco fora dos cards coloca todas as perguntas em Pré-visualização (como no Microsoft Forms)
+        // Remove listeners antigos do painel raiz para evitar acumulo a cada re-render
+        for (java.awt.event.MouseListener ml : pnlConteudoAnamnese.getMouseListeners()) {
+            pnlConteudoAnamnese.removeMouseListener(ml);
+        }
+
+        // Clicar no fundo fora dos cards coloca todas as perguntas em Pre-visualizacao
         pnlConteudoAnamnese.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -1660,16 +1889,25 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             indicePerguntaSelecionadaConstrutor = perguntas.size() - 1;
         }
 
+        // Barra superior moderna do construtor em slot estavel
+        slotBarraConstrutor = criarSlotEstavelConstrutor(criarBarraFerramentasConstrutor(perguntas));
+        pnlConteudoAnamnese.add(slotBarraConstrutor);
+        pnlConteudoAnamnese.add(Box.createVerticalStrut(12));
+
+        int numeroPerguntaVisivel = 0;
         for (int i = 0; i < perguntas.size(); i++) {
             PerguntaAnamnese pergunta = perguntas.get(i);
             pergunta.setOrdem(i + 1);
-            if (i == indicePerguntaSelecionadaConstrutor) {
-                JPanel cardEdicao = criarCardEditorPergunta(i, pergunta);
-                pnlConteudoAnamnese.add(cardEdicao);
-            } else {
-                JPanel cardPreview = criarCardPreVisualizacaoConstrutor(i, pergunta);
-                pnlConteudoAnamnese.add(cardPreview);
+            boolean ehSecao = pergunta.getTipoPergunta() == TipoPerguntaAnamnese.SECAO_TITULO;
+            if (!ehSecao) {
+                numeroPerguntaVisivel++;
             }
+            JPanel card = (i == indicePerguntaSelecionadaConstrutor)
+                    ? criarCardEditorPergunta(i, numeroPerguntaVisivel, pergunta)
+                    : criarCardPreVisualizacaoConstrutor(i, numeroPerguntaVisivel, pergunta);
+            JPanel slot = criarSlotEstavelConstrutor(card);
+            slotsPerguntasConstrutor.add(slot);
+            pnlConteudoAnamnese.add(slot);
             pnlConteudoAnamnese.add(Box.createVerticalStrut(10));
         }
 
@@ -1678,71 +1916,363 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         pnlConteudoAnamnese.repaint();
     }
 
+    //2026-12-30 Guilherme: Barra moderna no topo do construtor com resumo do formulario e acoes rapidas
+    private JPanel criarBarraFerramentasConstrutor(List<PerguntaAnamnese> perguntas) {
+        int qtdPerguntas = 0;
+        int qtdSecoes = 0;
+        int qtdAuto = 0;
+        for (PerguntaAnamnese p : perguntas) {
+            if (p.getTipoPergunta() == TipoPerguntaAnamnese.SECAO_TITULO) {
+                qtdSecoes++;
+            } else {
+                qtdPerguntas++;
+                if (contarCamposAutoNaPergunta(p) > 0) {
+                    qtdAuto += contarCamposAutoNaPergunta(p);
+                }
+            }
+        }
+
+        AnamneseConstrutorDesignUtil.ModernBuilderCard barra = new AnamneseConstrutorDesignUtil.ModernBuilderCard(
+                14,
+                Color.WHITE,
+                AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                true
+        );
+        barra.setLayout(new BorderLayout(12, 8));
+        barra.setBorder(new EmptyBorder(12, 16, 12, 14));
+
+        JPanel esquerda = new JPanel();
+        esquerda.setLayout(new BoxLayout(esquerda, BoxLayout.Y_AXIS));
+        esquerda.setOpaque(false);
+
+        JLabel lblTituloBarra = new JLabel("Construtor de Anamnese");
+        lblTituloBarra.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblTituloBarra.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_TITULO);
+        lblTituloBarra.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel linhaBadges = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        linhaBadges.setOpaque(false);
+        linhaBadges.setAlignmentX(Component.LEFT_ALIGNMENT);
+        linhaBadges.add(AnamneseConstrutorDesignUtil.criarPillBadge(
+                qtdPerguntas + (qtdPerguntas == 1 ? " pergunta" : " perguntas"),
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_BG,
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_TEXTO,
+                null,
+                null
+        ));
+        if (qtdSecoes > 0) {
+            linhaBadges.add(AnamneseConstrutorDesignUtil.criarPillBadge(
+                    qtdSecoes + (qtdSecoes == 1 ? " seção" : " seções"),
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                    null,
+                    null
+            ));
+        }
+        if (qtdAuto > 0) {
+            linhaBadges.add(AnamneseConstrutorDesignUtil.criarPillBadge(
+                    qtdAuto + (qtdAuto == 1 ? " campo automático" : " campos automáticos"),
+                    AnamneseConstrutorDesignUtil.COR_AUTO_BG,
+                    AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                    AnamneseConstrutorDesignUtil.COR_AUTO_BORDA,
+                    AnamneseConstrutorDesignUtil.criarIconeRaioAuto(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 11)
+            ));
+        }
+
+        esquerda.add(lblTituloBarra);
+        esquerda.add(linhaBadges);
+
+        JPanel direita = new JPanel(new WrapFlowLayout(FlowLayout.RIGHT, 8, 4));
+        direita.setOpaque(false);
+
+        JButton btnAddPergunta = AnamneseConstrutorDesignUtil.criarBotaoPill(
+                "Nova pergunta",
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                Color.WHITE,
+                null,
+                AnamneseConstrutorDesignUtil.criarIconeMais(Color.WHITE, 12)
+        );
+        btnAddPergunta.addActionListener(e -> adicionarNovaPerguntaConstrutor(
+                new PerguntaAnamnese("Nova pergunta", formularioAtual.getPerguntas().size() + 1,
+                        TipoPerguntaAnamnese.TEXTO_LIVRE, new ArrayList<>())
+        ));
+
+        JButton btnAddSecao = AnamneseConstrutorDesignUtil.criarBotaoPill(
+                "Nova seção",
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                new Color(218, 240, 228),
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                AnamneseConstrutorDesignUtil.criarIconeSecao(AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA, 12)
+        );
+        btnAddSecao.addActionListener(e -> adicionarNovaPerguntaConstrutor(
+                new PerguntaAnamnese("Nova Seção", formularioAtual.getPerguntas().size() + 1,
+                        TipoPerguntaAnamnese.SECAO_TITULO, Collections.emptyList())
+        ));
+
+        JButton btnAddAuto = AnamneseConstrutorDesignUtil.criarBotaoPill(
+                "Dados do paciente",
+                AnamneseConstrutorDesignUtil.COR_AUTO_BG,
+                new Color(214, 236, 252),
+                AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                AnamneseConstrutorDesignUtil.COR_AUTO_BORDA,
+                AnamneseConstrutorDesignUtil.criarIconeRaioAuto(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 12)
+        );
+        btnAddAuto.setToolTipText("Inserir perguntas prontas que puxam dados do cadastro do paciente automaticamente");
+        btnAddAuto.addActionListener(e -> abrirMenuInserirDadosPaciente(btnAddAuto));
+
+        direita.add(btnAddAuto);
+        direita.add(btnAddSecao);
+        direita.add(btnAddPergunta);
+
+        barra.add(esquerda, BorderLayout.WEST);
+        barra.add(direita, BorderLayout.CENTER);
+        return barra;
+    }
+
+    //2026-12-30 Guilherme: Menu suspenso para inserir perguntas ou bloco completo ja vinculados ao Paciente
+    private void abrirMenuInserirDadosPaciente(JButton origem) {
+        JPopupMenu menu = new JPopupMenu();
+        menu.setBackground(Color.WHITE);
+        menu.setBorder(BorderFactory.createLineBorder(AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL, 1));
+
+        JMenuItem itemBloco = criarItemMenuAuto("Inserir bloco completo de Identificação (Auto)", true);
+        itemBloco.addActionListener(e -> {
+            sincronizarEdicaoAtualNoFormulario();
+            int ord = formularioAtual.getPerguntas().size() + 1;
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "Identificação do Paciente", ord++, TipoPerguntaAnamnese.SECAO_TITULO, Collections.emptyList()));
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "Nome completo:", ord++, TipoPerguntaAnamnese.TEXTO_LIVRE, new ArrayList<>(), CampoPacienteAuto.NOME.getCodigo()));
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "Sexo:", ord++, TipoPerguntaAnamnese.MULTIPLA_ESCOLHA,
+                    new ArrayList<>(Arrays.asList("Masculino", "Feminino")), CampoPacienteAuto.SEXO.getCodigo()));
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "CPF, Data de nascimento e Idade:", ord++, TipoPerguntaAnamnese.CAMPOS_LINHA,
+                    new ArrayList<>(Arrays.asList(
+                            AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha("CPF", CampoPacienteAuto.CPF),
+                            AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha("Data de nascimento", CampoPacienteAuto.DATA_NASCIMENTO),
+                            AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha("Idade", CampoPacienteAuto.IDADE)
+                    ))));
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "Contato:", ord++, TipoPerguntaAnamnese.CAMPOS_LINHA,
+                    new ArrayList<>(Arrays.asList(
+                            AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha("Telefone", CampoPacienteAuto.TELEFONE_PRINCIPAL),
+                            AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha("E-mail", CampoPacienteAuto.EMAIL)
+                    ))));
+            formularioAtual.adicionarPergunta(new PerguntaAnamnese(
+                    "Endereço residencial:", ord++, TipoPerguntaAnamnese.TEXTO_LIVRE,
+                    new ArrayList<>(), CampoPacienteAuto.ENDERECO_COMPLETO.getCodigo()));
+            indicePerguntaSelecionadaConstrutor = -1;
+            editoresPerguntas.clear();
+            renderizarConstrutorGoogleForms();
+            rolarConstrutorParaFinal();
+        });
+        menu.add(itemBloco);
+        menu.addSeparator();
+
+        adicionarAtalhoCampoAutoMenu(menu, "Nome completo", "Nome completo:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.NOME);
+        adicionarAtalhoCampoAutoMenu(menu, "CPF", "CPF:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.CPF);
+        adicionarAtalhoCampoAutoMenu(menu, "Sexo (escolha única)", "Sexo:", TipoPerguntaAnamnese.MULTIPLA_ESCOLHA, CampoPacienteAuto.SEXO, "Masculino", "Feminino");
+        adicionarAtalhoCampoAutoMenu(menu, "Data de nascimento", "Data de nascimento:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.DATA_NASCIMENTO);
+        adicionarAtalhoCampoAutoMenu(menu, "Idade", "Idade:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.IDADE);
+        adicionarAtalhoCampoAutoMenu(menu, "Telefone principal", "Telefone:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.TELEFONE_PRINCIPAL);
+        adicionarAtalhoCampoAutoMenu(menu, "E-mail", "E-mail:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.EMAIL);
+        adicionarAtalhoCampoAutoMenu(menu, "Profissão", "Profissão:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.PROFISSAO);
+        adicionarAtalhoCampoAutoMenu(menu, "Endereço completo", "Endereço residencial:", TipoPerguntaAnamnese.TEXTO_LIVRE, CampoPacienteAuto.ENDERECO_COMPLETO);
+
+        menu.show(origem, 0, origem.getHeight() + 4);
+    }
+
+    private JMenuItem criarItemMenuAuto(String texto, boolean destaque) {
+        JMenuItem item = new JMenuItem(texto);
+        item.setBackground(Color.WHITE);
+        item.setFont(new Font("Segoe UI", destaque ? Font.BOLD : Font.PLAIN, 12));
+        item.setForeground(destaque ? AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO : AnamneseConstrutorDesignUtil.COR_TEXTO_TITULO);
+        item.setBorder(new EmptyBorder(6, 12, 6, 14));
+        if (destaque) {
+            item.setIcon(AnamneseConstrutorDesignUtil.criarIconeRaioAuto(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 12));
+        }
+        return item;
+    }
+
+    private void adicionarAtalhoCampoAutoMenu(
+            JPopupMenu menu, String rotuloMenu, String enunciado, TipoPerguntaAnamnese tipo, CampoPacienteAuto campo, String... opcoes) {
+        JMenuItem item = criarItemMenuAuto(rotuloMenu, false);
+        item.addActionListener(e -> {
+            List<String> listaOps = (opcoes != null && opcoes.length > 0)
+                    ? new ArrayList<>(Arrays.asList(opcoes))
+                    : new ArrayList<>();
+            adicionarNovaPerguntaConstrutor(new PerguntaAnamnese(
+                    enunciado,
+                    formularioAtual.getPerguntas().size() + 1,
+                    tipo,
+                    listaOps,
+                    campo.getCodigo()
+            ));
+        });
+        menu.add(item);
+    }
+
+    private void adicionarNovaPerguntaConstrutor(PerguntaAnamnese nova) {
+        if (!modoEdicaoQuestionario || formularioAtual == null || nova == null) {
+            return;
+        }
+        sincronizarEdicaoAtualNoFormulario();
+        formularioAtual.adicionarPergunta(nova);
+        this.indicePerguntaSelecionadaConstrutor = formularioAtual.getPerguntas().size() - 1;
+        editoresPerguntas.clear();
+        renderizarConstrutorGoogleForms();
+        rolarConstrutorParaFinal();
+    }
+
+    private void rolarConstrutorParaFinal() {
+        SwingUtilities.invokeLater(() -> {
+            pnlConteudoAnamnese.revalidate();
+            JScrollBar vbar = scrPerguntas.getVerticalScrollBar();
+            if (vbar != null) {
+                vbar.setValue(vbar.getMaximum());
+            }
+            if (campoEnunciadoAtivoConstrutor != null) {
+                campoEnunciadoAtivoConstrutor.requestFocusInWindow();
+                campoEnunciadoAtivoConstrutor.selectAll();
+            }
+        });
+    }
+
+    //2026-12-30 Guilherme: Conta quantos campos automaticos do paciente existem em uma pergunta
+    private int contarCamposAutoNaPergunta(PerguntaAnamnese p) {
+        if (p == null) {
+            return 0;
+        }
+        int total = 0;
+        if (AnamneseConstrutorDesignUtil.CampoPacienteAuto.fromCodigo(p.getCampoAutoPreenchimento()).isAtivo()) {
+            total++;
+        }
+        if (p.getTipoPergunta() == TipoPerguntaAnamnese.CAMPOS_LINHA && p.getOpcoes() != null) {
+            for (String op : p.getOpcoes()) {
+                if (AnamneseConstrutorDesignUtil.extrairAutoCampoLinha(op).isAtivo()) {
+                    total++;
+                }
+            }
+        }
+        return total;
+    }
+
     /**
-     * Estado 1 (Microsoft Forms - Pré-visualização): Quando a pergunta NÃO está
-     * selecionada no construtor, ela é exibida exatamente na forma que ficará
-     * na hora do preenchimento. Ao clicar nela, entra no Estado 2 (Edição).
+     * Estado 1 (Pre-visualizacao moderna): Exibe o card arredondado com badges
+     * de tipo e auto-preenchimento. Ao clicar, entra no Estado 2 (Edicao).
      */
-    private JPanel criarCardPreVisualizacaoConstrutor(final int indiceZeroBased, PerguntaAnamnese p) {
+    private JPanel criarCardPreVisualizacaoConstrutor(final int indiceZeroBased, final int numeroVisivel, PerguntaAnamnese p) {
         TipoPerguntaAnamnese tipo = p.getTipoPergunta() != null
                 ? p.getTipoPergunta()
                 : TipoPerguntaAnamnese.TEXTO_LIVRE;
 
         if (tipo == TipoPerguntaAnamnese.SECAO_TITULO) {
-            JPanel bannerSecao = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 10, 6)) {
-                @Override
-                public Dimension getMaximumSize() {
-                    Dimension pref = getPreferredSize();
-                    return new Dimension(Integer.MAX_VALUE, pref.height);
-                }
-            };
-            bannerSecao.setBackground(new Color(236, 246, 240));
-            bannerSecao.setAlignmentX(Component.LEFT_ALIGNMENT);
-            bannerSecao.setBorder(BorderFactory.createMatteBorder(0, 4, 0, 0, VERDE_BOTAO_ATIVO));
+            AnamneseConstrutorDesignUtil.ModernBuilderCard bannerSecao = new AnamneseConstrutorDesignUtil.ModernBuilderCard(
+                    12,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                    true
+            );
+            bannerSecao.setLayout(new BorderLayout(10, 0));
+            bannerSecao.setBorder(new EmptyBorder(10, 16, 10, 14));
             bannerSecao.setToolTipText("Clique para editar esta seção");
 
             JLabel lblSecao = new JLabel(p.getEnunciado());
-            lblSecao.setFont(new Font("Segoe UI", Font.BOLD, 16));
-            lblSecao.setForeground(new Color(13, 82, 65));
-            bannerSecao.add(lblSecao);
+            lblSecao.setFont(new Font("Segoe UI", Font.BOLD, 15));
+            lblSecao.setForeground(AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA);
 
-            instalarCliqueParaEditarRecursivo(bannerSecao, indiceZeroBased, new Color(236, 246, 240), new Color(224, 240, 231));
+            JLabel badgeSecao = AnamneseConstrutorDesignUtil.criarPillBadge(
+                    "Seção",
+                    Color.WHITE,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                    null
+            );
+
+            bannerSecao.add(lblSecao, BorderLayout.CENTER);
+            bannerSecao.add(badgeSecao, BorderLayout.EAST);
+
+            instalarCliqueParaEditarModerno(bannerSecao, indiceZeroBased,
+                    AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA, new Color(224, 242, 232));
             return bannerSecao;
         }
 
-        JPanel bloco = new JPanel() {
-            @Override
-            public Dimension getMaximumSize() {
-                Dimension pref = getPreferredSize();
-                return new Dimension(Integer.MAX_VALUE, pref.height);
-            }
-        };
+        AnamneseConstrutorDesignUtil.ModernBuilderCard bloco = new AnamneseConstrutorDesignUtil.ModernBuilderCard(
+                12,
+                AnamneseConstrutorDesignUtil.COR_CARD_BG,
+                AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL,
+                null,
+                false
+        );
         bloco.setLayout(new BoxLayout(bloco, BoxLayout.Y_AXIS));
-        bloco.setBackground(Color.WHITE);
-        bloco.setOpaque(true);
-        bloco.setAlignmentX(Component.LEFT_ALIGNMENT);
-        bloco.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(240, 243, 246)),
-                new EmptyBorder(8, 8, 10, 8)
-        ));
+        bloco.setBorder(new EmptyBorder(12, 16, 12, 16));
         bloco.setToolTipText("Clique para editar esta pergunta");
 
-        JPanel linhaPergunta = new JPanel(new BorderLayout());
+        JPanel linhaPergunta = new JPanel(new BorderLayout(10, 0));
         linhaPergunta.setOpaque(false);
         linhaPergunta.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        //2026-12-30 Guilherme: BorderLayout permite que enunciados longos quebrem linha sem empurrar os badges da direita para fora do card
+        JPanel esquerdaCab = new JPanel(new BorderLayout(8, 0));
+        esquerdaCab.setOpaque(false);
+
+        JLabel badgeNum = AnamneseConstrutorDesignUtil.criarPillBadge(
+                String.valueOf(numeroVisivel),
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                null,
+                null
+        );
+        JPanel wrapNum = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        wrapNum.setOpaque(false);
+        wrapNum.add(badgeNum);
         JLabel lblPergunta = new JLabel(formatarEnunciadoResponsivoHtml(p.getEnunciado()));
         lblPergunta.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblPergunta.setForeground(new Color(35, 42, 48));
-        linhaPergunta.add(lblPergunta, BorderLayout.CENTER);
+        lblPergunta.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_TITULO);
+        esquerdaCab.add(wrapNum, BorderLayout.WEST);
+        esquerdaCab.add(lblPergunta, BorderLayout.CENTER);
+
+        JPanel direitaBadges = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        direitaBadges.setOpaque(false);
+
+        CampoPacienteAuto campoAuto = CampoPacienteAuto.fromCodigo(p.getCampoAutoPreenchimento());
+        if (campoAuto.isAtivo()) {
+            direitaBadges.add(AnamneseConstrutorDesignUtil.criarBadgeAutoPreenchimento(campoAuto));
+        } else if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
+            int autoSubs = contarCamposAutoNaPergunta(p);
+            if (autoSubs > 0) {
+                direitaBadges.add(AnamneseConstrutorDesignUtil.criarPillBadge(
+                        "Auto (" + autoSubs + (autoSubs == 1 ? " campo)" : " campos)"),
+                        AnamneseConstrutorDesignUtil.COR_AUTO_BG,
+                        AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                        AnamneseConstrutorDesignUtil.COR_AUTO_BORDA,
+                        AnamneseConstrutorDesignUtil.criarIconeRaioAuto(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 11)
+                ));
+            }
+        }
+        direitaBadges.add(AnamneseConstrutorDesignUtil.criarPillBadge(
+                AnamneseConstrutorDesignUtil.nomeCurtoTipo(tipo),
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_BG,
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_TEXTO,
+                null,
+                null
+        ));
+
+        linhaPergunta.add(esquerdaCab, BorderLayout.CENTER);
+        linhaPergunta.add(direitaBadges, BorderLayout.EAST);
         bloco.add(linhaPergunta);
-        bloco.add(Box.createVerticalStrut(4));
+        bloco.add(Box.createVerticalStrut(8));
 
         JPanel corpo = new JPanel();
         corpo.setLayout(new BoxLayout(corpo, BoxLayout.Y_AXIS));
         corpo.setOpaque(false);
         corpo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        corpo.setBorder(new EmptyBorder(0, 8, 0, 0));
+        corpo.setBorder(new EmptyBorder(0, 30, 0, 0));
 
         if (tipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA) {
             JPanel linhaOpcoes = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 14, 4));
@@ -1752,7 +2282,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 JRadioButton rb = new JRadioButton(limparPrefixoParentesesOpcao(opBruta));
                 rb.setOpaque(false);
                 rb.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                rb.setForeground(new Color(55, 62, 68));
+                rb.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
                 rb.setFocusable(false);
                 linhaOpcoes.add(rb);
             }
@@ -1766,7 +2296,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 JCheckBox cb = new JCheckBox(limparPrefixoParentesesOpcao(opBruta));
                 cb.setOpaque(false);
                 cb.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                cb.setForeground(new Color(55, 62, 68));
+                cb.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
                 cb.setFocusable(false);
                 linhaChecks.add(cb);
             }
@@ -1776,17 +2306,22 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             JPanel linhaCampos = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 12, 6));
             linhaCampos.setOpaque(false);
             linhaCampos.setAlignmentX(Component.LEFT_ALIGNMENT);
-            for (String rotuloCampo : p.getOpcoes()) {
+            for (String rotuloBruto : p.getOpcoes()) {
+                String rotuloCampo = AnamneseConstrutorDesignUtil.extrairRotuloLimpoCampoLinha(rotuloBruto);
+                CampoPacienteAuto autoSub = AnamneseConstrutorDesignUtil.extrairAutoCampoLinha(rotuloBruto);
                 JLabel lbl = new JLabel(rotuloCampo + ":");
                 lbl.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                lbl.setForeground(new Color(60, 68, 75));
-                JTextField txtCampo = new JTextField("", 13);
+                lbl.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
+                String textoPlaceholder = autoSub.isAtivo() ? ("Auto: " + autoSub.getRotulo()) : "";
+                JTextField txtCampo = new JTextField(textoPlaceholder, 14);
                 txtCampo.setEditable(false);
                 txtCampo.setFocusable(false);
-                txtCampo.setBackground(Color.WHITE);
+                txtCampo.setFont(new Font("Segoe UI", autoSub.isAtivo() ? Font.ITALIC : Font.PLAIN, 12));
+                txtCampo.setForeground(autoSub.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO : AnamneseConstrutorDesignUtil.COR_TEXTO_SUAVE);
+                txtCampo.setBackground(autoSub.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_BG : new Color(249, 250, 252));
                 txtCampo.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(175, 185, 195)),
-                        new EmptyBorder(2, 4, 2, 4)
+                        BorderFactory.createLineBorder(autoSub.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_BORDA : AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL, 1, true),
+                        new EmptyBorder(3, 7, 3, 7)
                 ));
                 linhaCampos.add(lbl);
                 linhaCampos.add(txtCampo);
@@ -1802,14 +2337,14 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                     String rotuloComp = item.substring(PREFIXO_COMPLEMENTO.length()).trim();
                     JLabel lblC = new JLabel(rotuloComp.endsWith(":") ? rotuloComp : (rotuloComp + ":"));
                     lblC.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                    lblC.setForeground(new Color(60, 68, 75));
+                    lblC.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
                     JTextField txtComp = new JTextField("", 14);
                     txtComp.setEditable(false);
                     txtComp.setFocusable(false);
-                    txtComp.setBackground(Color.WHITE);
+                    txtComp.setBackground(new Color(249, 250, 252));
                     txtComp.setBorder(BorderFactory.createCompoundBorder(
-                            BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(175, 185, 195)),
-                            new EmptyBorder(2, 4, 2, 4)
+                            BorderFactory.createLineBorder(AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL, 1, true),
+                            new EmptyBorder(3, 7, 3, 7)
                     ));
                     linhaMista.add(lblC);
                     linhaMista.add(txtComp);
@@ -1820,7 +2355,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                             : new JRadioButton(limparPrefixoParentesesOpcao(item));
                     btnOp.setOpaque(false);
                     btnOp.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                    btnOp.setForeground(new Color(55, 62, 68));
+                    btnOp.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
                     btnOp.setFocusable(false);
                     linhaMista.add(btnOp);
                 }
@@ -1873,14 +2408,18 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             corpo.add(estrelas);
 
         } else {
-            JTextArea txtResp = new JTextArea("", 2, 30);
+            String hintTexto = campoAuto.isAtivo()
+                    ? ("Preenchido automaticamente com \"" + campoAuto.getRotulo() + "\" do paciente")
+                    : "Resposta aberta...";
+            JTextArea txtResp = new JTextArea(hintTexto, 2, 30);
             txtResp.setEditable(false);
             txtResp.setFocusable(false);
-            txtResp.setBackground(Color.WHITE);
-            txtResp.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            txtResp.setBackground(campoAuto.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_BG : new Color(249, 250, 252));
+            txtResp.setForeground(campoAuto.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO : AnamneseConstrutorDesignUtil.COR_TEXTO_SUAVE);
+            txtResp.setFont(new Font("Segoe UI", Font.ITALIC, 12));
             txtResp.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(210, 215, 220)),
-                    new EmptyBorder(4, 8, 4, 8)
+                    BorderFactory.createLineBorder(campoAuto.isAtivo() ? AnamneseConstrutorDesignUtil.COR_AUTO_BORDA : AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL, 1, true),
+                    new EmptyBorder(6, 10, 6, 10)
             ));
             JPanel wrapperArea = new JPanel(new BorderLayout());
             wrapperArea.setOpaque(false);
@@ -1891,12 +2430,14 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         }
 
         bloco.add(corpo);
-        instalarCliqueParaEditarRecursivo(bloco, indiceZeroBased, Color.WHITE, new Color(246, 251, 248));
+        instalarCliqueParaEditarModerno(bloco, indiceZeroBased,
+                AnamneseConstrutorDesignUtil.COR_CARD_BG, AnamneseConstrutorDesignUtil.COR_CARD_HOVER);
         return bloco;
     }
 
-    private void instalarCliqueParaEditarRecursivo(
-            final JPanel cardRaiz,
+    //2026-12-30 Guilherme: Instala hover suave com borda destacada e clique para editar em ModernBuilderCard
+    private void instalarCliqueParaEditarModerno(
+            final AnamneseConstrutorDesignUtil.ModernBuilderCard cardRaiz,
             final int indicePergunta,
             final Color corNormal,
             final Color corHover) {
@@ -1909,16 +2450,16 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                cardRaiz.setBackground(corHover);
-                cardRaiz.repaint();
+                cardRaiz.setFillColor(corHover);
+                cardRaiz.setHovered(true);
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
                 Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), cardRaiz);
                 if (!cardRaiz.contains(p)) {
-                    cardRaiz.setBackground(corNormal);
-                    cardRaiz.repaint();
+                    cardRaiz.setFillColor(corNormal);
+                    cardRaiz.setHovered(false);
                 }
             }
         };
@@ -1936,102 +2477,69 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     /**
-     * Estado 2 (Microsoft Forms - Edição): Quando a pergunta está selecionada
-     * no construtor, exibe o card completo de edição com destaque superior
-     * verde, seletor de tipo, reordenação (↑/↓), exclusão e edição de opções.
+     * Estado 2 (Edicao moderna): Card elevado com barra superior verde, seletor
+     * de tipo, configuracao de preenchimento automatico do paciente, reordenacao,
+     * duplicacao, exclusao e edicao de opcoes.
      */
-    private JPanel criarCardEditorPergunta(int indiceZeroBased, PerguntaAnamnese pergunta) {
-        int numero = indiceZeroBased + 1;
+    private JPanel criarCardEditorPergunta(int indiceZeroBased, int numeroVisivel, PerguntaAnamnese pergunta) {
         TipoPerguntaAnamnese tipo = pergunta.getTipoPergunta() != null
                 ? pergunta.getTipoPergunta()
                 : TipoPerguntaAnamnese.MULTIPLA_ESCOLHA;
 
-        JPanel card = new JPanel() {
-            @Override
-            public Dimension getMaximumSize() {
-                Dimension pref = getPreferredSize();
-                return new Dimension(Integer.MAX_VALUE, pref.height);
-            }
-        };
+        AnamneseConstrutorDesignUtil.ModernBuilderCard card = new AnamneseConstrutorDesignUtil.ModernBuilderCard(
+                14,
+                AnamneseConstrutorDesignUtil.COR_CARD_EDICAO_BG,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                false
+        );
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(new Color(249, 252, 250));
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(3, 0, 0, 0, VERDE_BOTAO_ATIVO),
-                        BorderFactory.createLineBorder(new Color(185, 218, 200), 1)
-                ),
-                new EmptyBorder(10, 12, 12, 12)
-        ));
+        card.setBorder(new EmptyBorder(14, 16, 14, 16));
 
-        JPanel barraTopoCard = new JPanel(new BorderLayout(8, 0));
+        JPanel barraTopoCard = new JPanel(new BorderLayout(10, 0));
         barraTopoCard.setOpaque(false);
         barraTopoCard.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel linhaTopo = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 6, 4));
+        JPanel linhaTopo = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 4));
         linhaTopo.setOpaque(false);
 
-        JLabel lblNumero = new JLabel(tipo == TipoPerguntaAnamnese.SECAO_TITULO ? "Seção:" : (numero + "."));
-        lblNumero.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblNumero.setForeground(VERDE_BOTAO_ATIVO);
+        JLabel lblNumero = AnamneseConstrutorDesignUtil.criarPillBadge(
+                tipo == TipoPerguntaAnamnese.SECAO_TITULO ? "Seção" : ("Pergunta " + numeroVisivel),
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                null
+        );
 
-        JTextField txtEnunciado = new JTextField(pergunta.getEnunciado() != null ? pergunta.getEnunciado() : "Pergunta", 25);
-        txtEnunciado.setFont(new Font("Segoe UI", tipo == TipoPerguntaAnamnese.SECAO_TITULO ? Font.BOLD : Font.PLAIN, 15));
-        txtEnunciado.setForeground(new Color(30, 35, 40));
-        txtEnunciado.setBackground(Color.WHITE);
-        txtEnunciado.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 2, 0, VERDE_BOTAO_ATIVO),
-                new EmptyBorder(3, 6, 3, 6)
-        ));
+        JTextField txtEnunciado = new JTextField(pergunta.getEnunciado() != null ? pergunta.getEnunciado() : "Pergunta", 28);
+        AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(
+                txtEnunciado,
+                new Font("Segoe UI", tipo == TipoPerguntaAnamnese.SECAO_TITULO ? Font.BOLD : Font.PLAIN, 14)
+        );
         this.campoEnunciadoAtivoConstrutor = txtEnunciado;
 
         JComboBox<TipoPerguntaAnamnese> cmbTipo = new JComboBox<>(TipoPerguntaAnamnese.values());
-        cmbTipo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        cmbTipo.setBackground(Color.WHITE);
+        AnamneseConstrutorDesignUtil.estilizarComboModerno(cmbTipo);
+        cmbTipo.setPreferredSize(new Dimension(205, 32));
         cmbTipo.setSelectedItem(tipo);
-
-        JButton btnConcluirItem = criarBotaoAdicionarItem("✓ Pré-visualizar");
-        btnConcluirItem.setToolTipText("Concluir edição desta pergunta e voltar à pré-visualização");
-        btnConcluirItem.addActionListener(e -> selecionarPerguntaConstrutor(-1));
-
-        JButton btnRemoverPergunta = new JButton("Excluir item");
-        btnRemoverPergunta.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        btnRemoverPergunta.setForeground(new Color(185, 60, 60));
-        btnRemoverPergunta.setBorder(new EmptyBorder(2, 8, 2, 8));
-        btnRemoverPergunta.setContentAreaFilled(false);
-        btnRemoverPergunta.setFocusPainted(false);
-        btnRemoverPergunta.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         linhaTopo.add(lblNumero);
         linhaTopo.add(txtEnunciado);
-        linhaTopo.add(Box.createHorizontalStrut(6));
         linhaTopo.add(cmbTipo);
-        linhaTopo.add(Box.createHorizontalStrut(8));
-        linhaTopo.add(btnConcluirItem);
-        if (formularioAtual.getPerguntas().size() > 1) {
-            linhaTopo.add(btnRemoverPergunta);
-        }
 
-        // Botões circulares azuis no canto direito para definir a posição da pergunta (∨ Descer e ∧ Subir), conforme Image2
-        JPanel painelSetasPosicao = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
-        painelSetasPosicao.setOpaque(false);
-
-        boolean podeDescer = indiceZeroBased < formularioAtual.getPerguntas().size() - 1;
-        JButton btnDescer = criarBotaoSetaCircularPosicao(false, podeDescer);
-        btnDescer.setToolTipText("Mover pergunta para baixo");
-        btnDescer.addActionListener(e -> {
-            if (indiceZeroBased < formularioAtual.getPerguntas().size() - 1) {
-                sincronizarEdicaoAtualNoFormulario();
-                Collections.swap(formularioAtual.getPerguntas(), indiceZeroBased, indiceZeroBased + 1);
-                indicePerguntaSelecionadaConstrutor = indiceZeroBased + 1;
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
-            }
-        });
+        // Acoes rapidas do card no canto direito (Subir, Descer, Duplicar, Excluir)
+        JPanel painelAcoesCard = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 2));
+        painelAcoesCard.setOpaque(false);
 
         boolean podeSubir = indiceZeroBased > 0;
-        JButton btnSubir = criarBotaoSetaCircularPosicao(true, podeSubir);
-        btnSubir.setToolTipText("Mover pergunta para cima");
+        JButton btnSubir = AnamneseConstrutorDesignUtil.criarBotaoIconeCircular(
+                AnamneseConstrutorDesignUtil.criarIconeSeta(true, podeSubir ? AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA : new Color(180, 190, 200), 14),
+                AnamneseConstrutorDesignUtil.criarIconeSeta(true, Color.WHITE, 14),
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_BG,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                "Mover para cima",
+                podeSubir
+        );
         btnSubir.addActionListener(e -> {
             if (indiceZeroBased > 0) {
                 sincronizarEdicaoAtualNoFormulario();
@@ -2042,22 +2550,97 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             }
         });
 
-        painelSetasPosicao.add(btnDescer);
-        painelSetasPosicao.add(btnSubir);
+        boolean podeDescer = indiceZeroBased < formularioAtual.getPerguntas().size() - 1;
+        JButton btnDescer = AnamneseConstrutorDesignUtil.criarBotaoIconeCircular(
+                AnamneseConstrutorDesignUtil.criarIconeSeta(false, podeDescer ? AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA : new Color(180, 190, 200), 14),
+                AnamneseConstrutorDesignUtil.criarIconeSeta(false, Color.WHITE, 14),
+                AnamneseConstrutorDesignUtil.COR_PILL_TIPO_BG,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA,
+                "Mover para baixo",
+                podeDescer
+        );
+        btnDescer.addActionListener(e -> {
+            if (indiceZeroBased < formularioAtual.getPerguntas().size() - 1) {
+                sincronizarEdicaoAtualNoFormulario();
+                Collections.swap(formularioAtual.getPerguntas(), indiceZeroBased, indiceZeroBased + 1);
+                indicePerguntaSelecionadaConstrutor = indiceZeroBased + 1;
+                editoresPerguntas.clear();
+                renderizarConstrutorGoogleForms();
+            }
+        });
+
+        JButton btnDuplicar = AnamneseConstrutorDesignUtil.criarBotaoIconeCircular(
+                AnamneseConstrutorDesignUtil.criarIconeDuplicar(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 14),
+                AnamneseConstrutorDesignUtil.criarIconeDuplicar(Color.WHITE, 14),
+                AnamneseConstrutorDesignUtil.COR_AUTO_BG,
+                AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                "Duplicar este item logo abaixo",
+                true
+        );
+        btnDuplicar.addActionListener(e -> {
+            sincronizarEdicaoAtualNoFormulario();
+            List<String> opsCopia = pergunta.getOpcoes() != null ? new ArrayList<>(pergunta.getOpcoes()) : new ArrayList<>();
+            PerguntaAnamnese copia = new PerguntaAnamnese(
+                    pergunta.getEnunciado(),
+                    indiceZeroBased + 2,
+                    pergunta.getTipoPergunta(),
+                    opsCopia,
+                    pergunta.getCampoAutoPreenchimento()
+            );
+            formularioAtual.getPerguntas().add(indiceZeroBased + 1, copia);
+            copia.setFormulario(formularioAtual);
+            indicePerguntaSelecionadaConstrutor = indiceZeroBased + 1;
+            editoresPerguntas.clear();
+            renderizarConstrutorGoogleForms();
+        });
+
+        painelAcoesCard.add(btnSubir);
+        painelAcoesCard.add(btnDescer);
+        painelAcoesCard.add(btnDuplicar);
+
+        if (formularioAtual.getPerguntas().size() > 1) {
+            JButton btnRemoverPergunta = AnamneseConstrutorDesignUtil.criarBotaoIconeCircular(
+                    AnamneseConstrutorDesignUtil.criarIconeLixeira(AnamneseConstrutorDesignUtil.COR_PERIGO_TEXTO, 14),
+                    AnamneseConstrutorDesignUtil.criarIconeLixeira(Color.WHITE, 14),
+                    AnamneseConstrutorDesignUtil.COR_PERIGO_BG,
+                    AnamneseConstrutorDesignUtil.COR_PERIGO_TEXTO,
+                    "Excluir este item",
+                    true
+            );
+            btnRemoverPergunta.addActionListener(e -> {
+                sincronizarEdicaoAtualNoFormulario();
+                formularioAtual.getPerguntas().remove(indiceZeroBased);
+                indicePerguntaSelecionadaConstrutor = -1;
+                editoresPerguntas.clear();
+                renderizarConstrutorGoogleForms();
+            });
+            painelAcoesCard.add(btnRemoverPergunta);
+        }
 
         barraTopoCard.add(linhaTopo, BorderLayout.CENTER);
-        barraTopoCard.add(painelSetasPosicao, BorderLayout.EAST);
+        barraTopoCard.add(painelAcoesCard, BorderLayout.EAST);
 
         card.add(barraTopoCard);
-        card.add(Box.createVerticalStrut(6));
+        card.add(Box.createVerticalStrut(10));
+
+        //2026-12-30 Guilherme: Faixa de configuracao de preenchimento automatico com dados do paciente
+        JComboBox<CampoPacienteAuto> cmbAutoPreenchimento = null;
+        if (AnamneseConstrutorDesignUtil.suportaAutoPreenchimentoDireto(tipo)) {
+            CampoPacienteAuto autoAtual = CampoPacienteAuto.fromCodigo(pergunta.getCampoAutoPreenchimento());
+            cmbAutoPreenchimento = AnamneseConstrutorDesignUtil.criarComboCampoPacienteAuto(autoAtual);
+            JPanel faixaAuto = AnamneseConstrutorDesignUtil.criarFaixaConfiguracaoAutoPreenchimento(cmbAutoPreenchimento, this.paciente);
+            card.add(faixaAuto);
+            card.add(Box.createVerticalStrut(10));
+        }
 
         JPanel painelCorpo = new JPanel();
         painelCorpo.setLayout(new BoxLayout(painelCorpo, BoxLayout.Y_AXIS));
         painelCorpo.setOpaque(false);
         painelCorpo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        painelCorpo.setBorder(new EmptyBorder(0, 18, 0, 0));
+        painelCorpo.setBorder(new EmptyBorder(0, 10, 0, 4));
 
         List<JTextField> camposOpcoes = new ArrayList<>();
+        List<JComboBox<CampoPacienteAuto>> combosAutoSubCampos = new ArrayList<>();
         List<JComboBox<String>> combosModosOpcoes = new ArrayList<>();
         List<JTextField> camposComplementos = new ArrayList<>();
         List<JTextField> camposColunas = new ArrayList<>();
@@ -2075,12 +2658,21 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 }
             }
 
+            if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
+                JLabel lblDicaLinha = new JLabel("Defina cada campo da linha e, se desejar, vincule-o a um dado automático do paciente:");
+                lblDicaLinha.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                lblDicaLinha.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_SUAVE);
+                lblDicaLinha.setAlignmentX(Component.LEFT_ALIGNMENT);
+                painelCorpo.add(lblDicaLinha);
+                painelCorpo.add(Box.createVerticalStrut(4));
+            }
+
             ButtonGroup grupoPreview = new ButtonGroup();
             List<String> opcoesAtuais = pergunta.getOpcoes();
 
             for (int idxOp = 0; idxOp < opcoesAtuais.size(); idxOp++) {
                 final int indiceOpcao = idxOp;
-                JPanel linhaOpcao = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+                JPanel linhaOpcao = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 3));
                 linhaOpcao.setOpaque(false);
                 linhaOpcao.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -2095,24 +2687,35 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                     linhaOpcao.add(cb);
                 } else {
                     JLabel lblCampo = new JLabel("Campo " + (idxOp + 1) + ":");
-                    lblCampo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                    lblCampo.setForeground(new Color(90, 95, 100));
+                    lblCampo.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                    lblCampo.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
                     linhaOpcao.add(lblCampo);
                 }
 
-                String valorLimpo = opcoesAtuais.get(idxOp).replaceFirst("^(" + PREFIXO_COMPLEMENTO + "|" + PREFIXO_COLUNA + "|" + PREFIXO_LINHA + ")", "");
-                valorLimpo = limparPrefixoParentesesOpcao(valorLimpo);
-                JTextField txtOpcao = new JTextField(valorLimpo, 20);
-                txtOpcao.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-                txtOpcao.setForeground(new Color(65, 70, 75));
-                txtOpcao.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(210, 218, 224)),
-                        new EmptyBorder(2, 4, 2, 4)
-                ));
+                String bruto = opcoesAtuais.get(idxOp);
+                String valorLimpo;
+                if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
+                    valorLimpo = AnamneseConstrutorDesignUtil.extrairRotuloLimpoCampoLinha(bruto);
+                } else {
+                    valorLimpo = bruto.replaceFirst("^(" + PREFIXO_COMPLEMENTO + "|" + PREFIXO_COLUNA + "|" + PREFIXO_LINHA + ")", "");
+                    valorLimpo = limparPrefixoParentesesOpcao(valorLimpo);
+                }
+
+                JTextField txtOpcao = new JTextField(valorLimpo, tipo == TipoPerguntaAnamnese.CAMPOS_LINHA ? 18 : 22);
+                AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(txtOpcao, new Font("Segoe UI", Font.PLAIN, 13));
                 camposOpcoes.add(txtOpcao);
                 linhaOpcao.add(txtOpcao);
 
-                JButton btnRemOp = criarBotaoExcluirItem("× Excluir");
+                if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
+                    CampoPacienteAuto autoSub = AnamneseConstrutorDesignUtil.extrairAutoCampoLinha(bruto);
+                    JComboBox<CampoPacienteAuto> cmbAutoSub = AnamneseConstrutorDesignUtil.criarComboCampoPacienteAuto(autoSub);
+                    cmbAutoSub.setPreferredSize(new Dimension(215, 29));
+                    cmbAutoSub.setToolTipText("Preenchimento automático deste subcampo com dados do paciente");
+                    combosAutoSubCampos.add(cmbAutoSub);
+                    linhaOpcao.add(cmbAutoSub);
+                }
+
+                JButton btnRemOp = criarBotaoExcluirItem("× Remover");
                 btnRemOp.addActionListener(e -> {
                     sincronizarEdicaoAtualNoFormulario();
                     if (pergunta.getOpcoes().size() <= 1) {
@@ -2120,14 +2723,13 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         return;
                     }
                     pergunta.getOpcoes().remove(indiceOpcao);
-                    editoresPerguntas.clear();
-                    renderizarConstrutorGoogleForms();
+                    atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                 });
                 linhaOpcao.add(btnRemOp);
                 painelCorpo.add(linhaOpcao);
             }
 
-            JPanel linhaAddOpcao = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+            JPanel linhaAddOpcao = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 4));
             linhaAddOpcao.setOpaque(false);
             linhaAddOpcao.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -2137,8 +2739,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 sincronizarEdicaoAtualNoFormulario();
                 int prox = pergunta.getOpcoes().size() + 1;
                 pergunta.getOpcoes().add((tipo == TipoPerguntaAnamnese.CAMPOS_LINHA ? "Campo " : "Opção ") + prox);
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
+                atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
             });
             linhaAddOpcao.add(btnAddOpcao);
             painelCorpo.add(linhaAddOpcao);
@@ -2164,9 +2765,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 atualizarListaEscolhaComComplemento(pergunta, escolhas, complementos);
             }
 
-            JLabel lblSubEscolhas = new JLabel("Opções de seleção única (ex.: sim / não, Particular / Estadual / Outro):");
+            JLabel lblSubEscolhas = new JLabel("Opções de seleção (ex.: sim / não, Particular / Estadual / Outro):");
             lblSubEscolhas.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lblSubEscolhas.setForeground(new Color(70, 80, 85));
+            lblSubEscolhas.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
             lblSubEscolhas.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelCorpo.add(lblSubEscolhas);
 
@@ -2177,7 +2778,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 boolean ehCaixaSelecao = itemBrutoEsc.startsWith(PREFIXO_OPCAO_MULTIPLA);
                 String textoOpcaoLimpo = limparPrefixoParentesesOpcao(itemBrutoEsc);
 
-                JPanel linhaEsc = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+                JPanel linhaEsc = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 3));
                 linhaEsc.setOpaque(false);
                 linhaEsc.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -2193,35 +2794,32 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 }
 
                 JTextField txtEsc = new JTextField(textoOpcaoLimpo, 16);
-                txtEsc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+                AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(txtEsc, new Font("Segoe UI", Font.PLAIN, 13));
                 camposOpcoes.add(txtEsc);
                 linhaEsc.add(txtEsc);
 
                 JComboBox<String> cmbModoOpcao = new JComboBox<>(new String[]{OPCAO_SELECAO_UNICA, OPCAO_CAIXA_SELECAO});
-                cmbModoOpcao.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                cmbModoOpcao.setBackground(Color.WHITE);
+                AnamneseConstrutorDesignUtil.estilizarComboModerno(cmbModoOpcao);
                 cmbModoOpcao.setSelectedItem(ehCaixaSelecao ? OPCAO_CAIXA_SELECAO : OPCAO_SELECAO_UNICA);
                 combosModosOpcoes.add(cmbModoOpcao);
                 cmbModoOpcao.addActionListener(e -> {
                     sincronizarEdicaoAtualNoFormulario();
-                    editoresPerguntas.clear();
-                    renderizarConstrutorGoogleForms();
+                    atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                 });
                 linhaEsc.add(cmbModoOpcao);
 
-                JButton btnRemEsc = criarBotaoExcluirItem("× Excluir campo");
+                JButton btnRemEsc = criarBotaoExcluirItem("× Remover");
                 btnRemEsc.addActionListener(e -> {
                     sincronizarEdicaoAtualNoFormulario();
                     escolhas.remove(idxEsc);
                     atualizarListaEscolhaComComplemento(pergunta, escolhas, complementos);
-                    editoresPerguntas.clear();
-                    renderizarConstrutorGoogleForms();
+                    atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                 });
                 linhaEsc.add(btnRemEsc);
                 painelCorpo.add(linhaEsc);
             }
 
-            JPanel linhaAddEsc = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+            JPanel linhaAddEsc = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 3));
             linhaAddEsc.setOpaque(false);
             linhaAddEsc.setAlignmentX(Component.LEFT_ALIGNMENT);
             JButton btnAddEsc = criarBotaoAdicionarItem("+ Adicionar opção");
@@ -2229,22 +2827,21 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 sincronizarEdicaoAtualNoFormulario();
                 escolhas.add("Opção " + (escolhas.size() + 1));
                 atualizarListaEscolhaComComplemento(pergunta, escolhas, complementos);
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
+                atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
             });
             linhaAddEsc.add(btnAddEsc);
             painelCorpo.add(linhaAddEsc);
 
-            painelCorpo.add(Box.createVerticalStrut(4));
+            painelCorpo.add(Box.createVerticalStrut(6));
             JLabel lblSubComp = new JLabel("Campos de texto complementares (ex.: Qual?, Desde:, Outro):");
             lblSubComp.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lblSubComp.setForeground(new Color(70, 80, 85));
+            lblSubComp.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
             lblSubComp.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelCorpo.add(lblSubComp);
 
             for (int i = 0; i < complementos.size(); i++) {
                 final int idxComp = i;
-                JPanel linhaComp = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+                JPanel linhaComp = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 3));
                 linhaComp.setOpaque(false);
                 linhaComp.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -2253,23 +2850,22 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 linhaComp.add(lblTag);
 
                 JTextField txtComp = new JTextField(complementos.get(i), 18);
-                txtComp.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+                AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(txtComp, new Font("Segoe UI", Font.PLAIN, 13));
                 camposComplementos.add(txtComp);
                 linhaComp.add(txtComp);
 
-                JButton btnRemComp = criarBotaoExcluirItem("× Excluir campo");
+                JButton btnRemComp = criarBotaoExcluirItem("× Remover");
                 btnRemComp.addActionListener(e -> {
                     sincronizarEdicaoAtualNoFormulario();
                     complementos.remove(idxComp);
                     atualizarListaEscolhaComComplemento(pergunta, escolhas, complementos);
-                    editoresPerguntas.clear();
-                    renderizarConstrutorGoogleForms();
+                    atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                 });
                 linhaComp.add(btnRemComp);
                 painelCorpo.add(linhaComp);
             }
 
-            JPanel linhaAddComp = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+            JPanel linhaAddComp = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 3));
             linhaAddComp.setOpaque(false);
             linhaAddComp.setAlignmentX(Component.LEFT_ALIGNMENT);
             JButton btnAddComp = criarBotaoAdicionarItem("+ Adicionar campo complementar");
@@ -2277,8 +2873,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 sincronizarEdicaoAtualNoFormulario();
                 complementos.add("Qual?");
                 atualizarListaEscolhaComComplemento(pergunta, escolhas, complementos);
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
+                atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
             });
             linhaAddComp.add(btnAddComp);
             painelCorpo.add(linhaAddComp);
@@ -2306,15 +2901,17 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
 
             JLabel lblCols = new JLabel("Colunas da Tabela (ex.: 2ª-feira a 6ª-feira):");
             lblCols.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            lblCols.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
             lblCols.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelCorpo.add(lblCols);
 
-            JPanel painelCols = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 6, 2));
+            JPanel painelCols = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 6, 3));
             painelCols.setOpaque(false);
             painelCols.setAlignmentX(Component.LEFT_ALIGNMENT);
             for (int i = 0; i < refColunas.size(); i++) {
                 final int idxC = i;
                 JTextField txtCol = new JTextField(refColunas.get(i), 8);
+                AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(txtCol, new Font("Segoe UI", Font.PLAIN, 12));
                 camposColunas.add(txtCol);
                 painelCols.add(txtCol);
                 if (refColunas.size() > 1) {
@@ -2323,8 +2920,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         sincronizarEdicaoAtualNoFormulario();
                         refColunas.remove(idxC);
                         atualizarListaGrade(pergunta, refColunas, refLinhas);
-                        editoresPerguntas.clear();
-                        renderizarConstrutorGoogleForms();
+                        atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                     });
                     painelCols.add(btnRemCol);
                 }
@@ -2334,23 +2930,24 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 sincronizarEdicaoAtualNoFormulario();
                 refColunas.add("Coluna " + (refColunas.size() + 1));
                 atualizarListaGrade(pergunta, refColunas, refLinhas);
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
+                atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
             });
             painelCols.add(btnAddCol);
             painelCorpo.add(painelCols);
 
             JLabel lblRows = new JLabel("Linhas da Tabela (ex.: Manhã, Tarde):");
             lblRows.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            lblRows.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_CORPO);
             lblRows.setAlignmentX(Component.LEFT_ALIGNMENT);
             painelCorpo.add(lblRows);
 
-            JPanel painelRows = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 6, 2));
+            JPanel painelRows = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 6, 3));
             painelRows.setOpaque(false);
             painelRows.setAlignmentX(Component.LEFT_ALIGNMENT);
             for (int i = 0; i < refLinhas.size(); i++) {
                 final int idxL = i;
                 JTextField txtLin = new JTextField(refLinhas.get(i), 8);
+                AnamneseConstrutorDesignUtil.estilizarCampoTextoModerno(txtLin, new Font("Segoe UI", Font.PLAIN, 12));
                 camposLinhas.add(txtLin);
                 painelRows.add(txtLin);
                 if (refLinhas.size() > 1) {
@@ -2359,8 +2956,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         sincronizarEdicaoAtualNoFormulario();
                         refLinhas.remove(idxL);
                         atualizarListaGrade(pergunta, refColunas, refLinhas);
-                        editoresPerguntas.clear();
-                        renderizarConstrutorGoogleForms();
+                        atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
                     });
                     painelRows.add(btnRemLin);
                 }
@@ -2370,8 +2966,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 sincronizarEdicaoAtualNoFormulario();
                 refLinhas.add("Linha " + (refLinhas.size() + 1));
                 atualizarListaGrade(pergunta, refColunas, refLinhas);
-                editoresPerguntas.clear();
-                renderizarConstrutorGoogleForms();
+                atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
             });
             painelRows.add(btnAddLin);
             painelCorpo.add(painelRows);
@@ -2382,14 +2977,17 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             painelCorpo.add(linhaEstrelas);
 
         } else if (tipo == TipoPerguntaAnamnese.TEXTO_LIVRE) {
-            JTextField txtExemplo = new JTextField("Linha de resposta aberta (_______________________________)", 36);
+            JTextField txtExemplo = new JTextField("Campo de resposta aberta (o profissional digitará ou receberá o dado automático aqui)", 44);
             txtExemplo.setEditable(false);
             txtExemplo.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-            txtExemplo.setForeground(new Color(135, 140, 145));
-            txtExemplo.setBackground(new Color(250, 251, 252));
-            txtExemplo.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(210, 215, 220)));
+            txtExemplo.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_SUAVE);
+            txtExemplo.setBackground(new Color(248, 250, 252));
+            txtExemplo.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(AnamneseConstrutorDesignUtil.COR_BORDA_SUTIL, 1, true),
+                    new EmptyBorder(6, 10, 6, 10)
+            ));
 
-            JPanel wrapperTexto = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 2));
+            JPanel wrapperTexto = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 0, 2));
             wrapperTexto.setOpaque(false);
             wrapperTexto.setAlignmentX(Component.LEFT_ALIGNMENT);
             wrapperTexto.add(txtExemplo);
@@ -2400,8 +2998,38 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             card.add(painelCorpo);
         }
 
+        // Rodape moderno do card de edicao com botao Concluir
+        JPanel rodapeCard = new JPanel(new BorderLayout());
+        rodapeCard.setOpaque(false);
+        rodapeCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rodapeCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(235, 240, 244)),
+                new EmptyBorder(10, 0, 0, 0)
+        ));
+
+        JLabel lblHintRodape = new JLabel("Clique fora do card ou em Concluir para pré-visualizar");
+        lblHintRodape.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblHintRodape.setForeground(AnamneseConstrutorDesignUtil.COR_TEXTO_SUAVE);
+
+        JButton btnConcluirItem = AnamneseConstrutorDesignUtil.criarBotaoPill(
+                "Concluir edição",
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_CLARA,
+                new Color(216, 238, 226),
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA,
+                AnamneseConstrutorDesignUtil.COR_PRIMARIA_BORDA,
+                AnamneseConstrutorDesignUtil.criarIconeCheck(AnamneseConstrutorDesignUtil.COR_PRIMARIA_ESCURA, 12)
+        );
+        btnConcluirItem.addActionListener(e -> selecionarPerguntaConstrutor(-1));
+
+        rodapeCard.add(lblHintRodape, BorderLayout.WEST);
+        rodapeCard.add(btnConcluirItem, BorderLayout.EAST);
+        card.add(Box.createVerticalStrut(10));
+        card.add(rodapeCard);
+
         PerguntaEditorBinder binder = new PerguntaEditorBinder(
-                pergunta, txtEnunciado, cmbTipo, camposOpcoes, combosModosOpcoes, camposComplementos, camposColunas, camposLinhas
+                pergunta, txtEnunciado, cmbTipo, cmbAutoPreenchimento,
+                camposOpcoes, combosAutoSubCampos, combosModosOpcoes,
+                camposComplementos, camposColunas, camposLinhas
         );
         editoresPerguntas.add(binder);
 
@@ -2409,6 +3037,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             sincronizarEdicaoAtualNoFormulario();
             TipoPerguntaAnamnese novoTipo = (TipoPerguntaAnamnese) cmbTipo.getSelectedItem();
             pergunta.setTipoPergunta(novoTipo);
+            if (!AnamneseConstrutorDesignUtil.suportaAutoPreenchimentoDireto(novoTipo)) {
+                pergunta.setCampoAutoPreenchimento(null);
+            }
             if (novoTipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA || novoTipo == TipoPerguntaAnamnese.CAIXA_SELECAO) {
                 pergunta.setOpcoes(new ArrayList<>(Arrays.asList("Opção 1", "Opção 2")));
             } else if (novoTipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
@@ -2422,16 +3053,7 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         PREFIXO_LINHA + "Manhã", PREFIXO_LINHA + "Tarde"
                 )));
             }
-            editoresPerguntas.clear();
-            renderizarConstrutorGoogleForms();
-        });
-
-        btnRemoverPergunta.addActionListener(e -> {
-            sincronizarEdicaoAtualNoFormulario();
-            formularioAtual.getPerguntas().remove(indiceZeroBased);
-            indicePerguntaSelecionadaConstrutor = -1;
-            editoresPerguntas.clear();
-            renderizarConstrutorGoogleForms();
+            atualizarSlotPerguntaAbertaNoLugar(indiceZeroBased);
         });
 
         return card;
@@ -2615,9 +3237,15 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
     }
 
     private void abrirPreenchimentoFormulario(FormularioAnamnese form, boolean selecionadoPeloDropdown) {
+        abrirPreenchimentoFormulario(form, selecionadoPeloDropdown, false);
+    }
+
+    //2026-12-30 Guilherme: Sobrecarga que controla se o auto-preenchimento deve rodar nesta abertura
+    private void abrirPreenchimentoFormulario(FormularioAnamnese form, boolean selecionadoPeloDropdown, boolean suprimirAuto) {
         if (form == null) {
             return;
         }
+        this.suprimirAutoPreenchimentoAtual = suprimirAuto;
         this.desativadaAbertaAPartirDeModelos = false;
         this.modoVisualizacaoAnamnese = false;
         this.respostaVisualizada = null;
@@ -2772,10 +3400,23 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         pnlConteudoAnamnese.removeAll();
         pnlConteudoAnamnese.setLayout(new BoxLayout(pnlConteudoAnamnese, BoxLayout.Y_AXIS));
         pnlConteudoAnamnese.setBackground(Color.WHITE);
-        pnlConteudoAnamnese.setBorder(new EmptyBorder(10, 22, 14, 22));
+        //2026-12-30 Guilherme: Margem direita extra para respiro visual em relacao a barra de rolagem
+        pnlConteudoAnamnese.setBorder(new EmptyBorder(10, 20, 14, 26));
 
         Map<String, Integer> contadorEnunciados = new HashMap<>();
         List<PerguntaAnamnese> perguntas = form.getPerguntas();
+
+        //2026-12-30 Guilherme: Exibe faixa discreta com botao de atualizar dados do paciente quando o formulario possui campos automaticos
+        if (!somenteLeitura && perguntas != null) {
+            int totalCamposAutoForm = 0;
+            for (PerguntaAnamnese pItem : perguntas) {
+                totalCamposAutoForm += contarCamposAutoNaPergunta(pItem);
+            }
+            if (totalCamposAutoForm > 0) {
+                pnlConteudoAnamnese.add(criarBannerAutoPreenchimentoFormulario(form, prefixoRascunho, totalCamposAutoForm));
+                pnlConteudoAnamnese.add(Box.createVerticalStrut(10));
+            }
+        }
 
         for (int i = 0; i < perguntas.size(); i++) {
             final int idx = i;
@@ -2829,14 +3470,26 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                     new EmptyBorder(6, 4, 10, 4)
             ));
 
-            JPanel linhaPergunta = new JPanel(new BorderLayout());
+            JPanel linhaPergunta = new JPanel(new BorderLayout(10, 0));
             linhaPergunta.setOpaque(false);
             linhaPergunta.setAlignmentX(Component.LEFT_ALIGNMENT);
+            linhaPergunta.setBorder(new EmptyBorder(0, 0, 0, 12));
 
             JLabel lblPergunta = new JLabel(formatarEnunciadoResponsivoHtml(p.getEnunciado()));
             lblPergunta.setFont(new Font("Segoe UI", Font.BOLD, 14));
             lblPergunta.setForeground(new Color(35, 42, 48));
             linhaPergunta.add(lblPergunta, BorderLayout.CENTER);
+            //2026-12-30 Guilherme: Exibe selo discreto indicando vinculo de preenchimento automatico com o cadastro do paciente
+            CampoPacienteAuto campoAutoPerg = CampoPacienteAuto.fromCodigo(p.getCampoAutoPreenchimento());
+            if (!somenteLeitura && campoAutoPerg.isAtivo()) {
+                JLabel badgeAuto = AnamneseConstrutorDesignUtil.criarBadgeAutoPreenchimento(campoAutoPerg);
+                if (badgeAuto != null) {
+                    JPanel wrapBadge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+                    wrapBadge.setOpaque(false);
+                    wrapBadge.add(badgeAuto);
+                    linhaPergunta.add(wrapBadge, BorderLayout.EAST);
+                }
+            }
             bloco.add(linhaPergunta);
             bloco.add(Box.createVerticalStrut(4));
 
@@ -2852,9 +3505,23 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 linhaOpcoes.setOpaque(false);
                 linhaOpcoes.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-                final String opcaoSalva = somenteLeitura
+                String opcaoSalvaTmp = somenteLeitura
                         ? obterValorMapaCampos(dadosFixosVisualizacao, qKey + "__OPCAO", idxKey + "__OPCAO")
                         : obterValorRascunho(prefixoRascunho, qKey + "__OPCAO", idxKey + "__OPCAO");
+                //2026-12-30 Guilherme: Auto-preenchimento de MULTIPLA_ESCOLHA a partir do cadastro do paciente
+                if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && (opcaoSalvaTmp == null || opcaoSalvaTmp.isBlank())
+                        && campoAutoPerg.isAtivo() && this.paciente != null) {
+                    for (String opBrutaAuto : p.getOpcoes()) {
+                        String opLimpaAuto = limparPrefixoParentesesOpcao(opBrutaAuto);
+                        if (AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(opLimpaAuto, campoAutoPerg, this.paciente)) {
+                            opcaoSalvaTmp = opLimpaAuto;
+                            salvarValorRascunho(prefixoRascunho, qKey + "__OPCAO", opLimpaAuto);
+                            salvarValorRascunho(prefixoRascunho, idxKey + "__OPCAO", opLimpaAuto);
+                            break;
+                        }
+                    }
+                }
+                final String opcaoSalva = opcaoSalvaTmp;
 
                 for (String opBruta : p.getOpcoes()) {
                     final String op = limparPrefixoParentesesOpcao(opBruta);
@@ -2889,6 +3556,18 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 linhaChecks.setOpaque(false);
                 linhaChecks.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+                //2026-12-30 Guilherme: Verifica se ja existe selecao salva antes de aplicar auto-preenchimento em CAIXA_SELECAO
+                boolean algumaCaixaJaSalva = false;
+                if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && campoAutoPerg.isAtivo() && this.paciente != null) {
+                    for (String opCheck : p.getOpcoes()) {
+                        String opCheckKey = normalizarChave(limparPrefixoParentesesOpcao(opCheck));
+                        String valCheck = obterValorRascunho(prefixoRascunho, qKey + "__CHK_" + opCheckKey, idxKey + "__CHK_" + opCheckKey);
+                        if ("true".equals(valCheck)) {
+                            algumaCaixaJaSalva = true;
+                            break;
+                        }
+                    }
+                }
                 List<String> inicialmenteMarcadas = new ArrayList<>();
                 for (String opBruta : p.getOpcoes()) {
                     final String op = limparPrefixoParentesesOpcao(opBruta);
@@ -2901,6 +3580,13 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                     String marcadoSalvo = somenteLeitura
                             ? obterValorMapaCampos(dadosFixosVisualizacao, qKey + "__CHK_" + opKey, idxKey + "__CHK_" + opKey)
                             : obterValorRascunho(prefixoRascunho, qKey + "__CHK_" + opKey, idxKey + "__CHK_" + opKey);
+                    if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && !algumaCaixaJaSalva
+                            && campoAutoPerg.isAtivo() && this.paciente != null
+                            && AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(op, campoAutoPerg, this.paciente)) {
+                        marcadoSalvo = "true";
+                        salvarValorRascunho(prefixoRascunho, qKey + "__CHK_" + opKey, "true");
+                        salvarValorRascunho(prefixoRascunho, idxKey + "__CHK_" + opKey, "true");
+                    }
                     final boolean estadoFixo = "true".equals(marcadoSalvo);
                     if (estadoFixo) {
                         cb.setSelected(true);
@@ -2936,7 +3622,10 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 linhaCampos.setAlignmentX(Component.LEFT_ALIGNMENT);
 
                 final Map<String, JTextField> mapaCampos = new LinkedHashMap<>();
-                for (String rotuloCampo : p.getOpcoes()) {
+                for (String rotuloBruto : p.getOpcoes()) {
+                    //2026-12-30 Guilherme: Separa o rotulo visivel da tag [AUTO:...] e aplica preenchimento automatico por subcampo
+                    final String rotuloCampo = AnamneseConstrutorDesignUtil.extrairRotuloLimpoCampoLinha(rotuloBruto);
+                    final CampoPacienteAuto autoSub = AnamneseConstrutorDesignUtil.extrairAutoCampoLinha(rotuloBruto);
                     final String campoKey = normalizarChave(rotuloCampo);
                     JLabel lbl = new JLabel(rotuloCampo + ":");
                     lbl.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -2945,7 +3634,19 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                     String valSalvo = somenteLeitura
                             ? obterValorMapaCampos(dadosFixosVisualizacao, qKey + "__CAMPO_" + campoKey, idxKey + "__CAMPO_" + campoKey)
                             : obterValorRascunho(prefixoRascunho, qKey + "__CAMPO_" + campoKey, idxKey + "__CAMPO_" + campoKey);
+                    if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && (valSalvo == null || valSalvo.isBlank())
+                            && autoSub.isAtivo() && this.paciente != null) {
+                        String valAutoSub = AnamneseConstrutorDesignUtil.resolverValorPaciente(this.paciente, autoSub);
+                        if (!valAutoSub.isBlank()) {
+                            valSalvo = valAutoSub;
+                            salvarValorRascunho(prefixoRascunho, qKey + "__CAMPO_" + campoKey, valAutoSub);
+                            salvarValorRascunho(prefixoRascunho, idxKey + "__CAMPO_" + campoKey, valAutoSub);
+                        }
+                    }
                     JTextField txtCampo = new JTextField(valSalvo != null ? valSalvo : "", 13);
+                    if (!somenteLeitura && autoSub.isAtivo()) {
+                        txtCampo.setToolTipText("Preenchimento automático: " + autoSub.getRotulo());
+                    }
                     txtCampo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
                     txtCampo.setEditable(!somenteLeitura);
                     txtCampo.setBackground(somenteLeitura ? new Color(250, 252, 251) : Color.WHITE);
@@ -3096,6 +3797,12 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                         String escSalvo = somenteLeitura
                                 ? obterValorMapaCampos(dadosFixosVisualizacao, qKey + "__ESC_" + escKey, idxKey + "__ESC_" + escKey)
                                 : obterValorRascunho(prefixoRascunho, qKey + "__ESC_" + escKey, idxKey + "__ESC_" + escKey);
+                        //2026-12-30 Guilherme: Auto-preenchimento em ESCOLHA_COM_COMPLEMENTO quando nenhuma opcao foi salva ainda
+                        if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && (escSalvo == null || escSalvo.isBlank())
+                                && campoAutoPerg.isAtivo() && this.paciente != null
+                                && AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(textoOpcao, campoAutoPerg, this.paciente)) {
+                            escSalvo = "true";
+                        }
                         final boolean estadoFixo = "true".equals(escSalvo);
                         if (estadoFixo) {
                             botaoOpcao.setSelected(true);
@@ -3272,6 +3979,16 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 String textoSalvo = somenteLeitura
                         ? obterValorMapaCampos(dadosFixosVisualizacao, qKey + "__TEXTO", idxKey + "__TEXTO")
                         : obterValorRascunho(prefixoRascunho, qKey + "__TEXTO", idxKey + "__TEXTO");
+                //2026-12-30 Guilherme: Auto-preenchimento de TEXTO_LIVRE a partir do cadastro do paciente
+                if (!somenteLeitura && !suprimirAutoPreenchimentoAtual && (textoSalvo == null || textoSalvo.isBlank())
+                        && campoAutoPerg.isAtivo() && this.paciente != null) {
+                    String valAutoTexto = AnamneseConstrutorDesignUtil.resolverValorPaciente(this.paciente, campoAutoPerg);
+                    if (!valAutoTexto.isBlank()) {
+                        textoSalvo = valAutoTexto;
+                        salvarValorRascunho(prefixoRascunho, qKey + "__TEXTO", valAutoTexto);
+                        salvarValorRascunho(prefixoRascunho, idxKey + "__TEXTO", valAutoTexto);
+                    }
+                }
                 JTextArea txtResp = new JTextArea(textoSalvo != null ? textoSalvo : "", 2, 30);
                 if (!somenteLeitura && textoSalvo != null && !textoSalvo.isBlank()) {
                     respostasPreenchimento.put(idx, textoSalvo);
@@ -3326,6 +4043,134 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         pnlConteudoAnamnese.add(Box.createVerticalGlue());
         pnlConteudoAnamnese.revalidate();
         pnlConteudoAnamnese.repaint();
+    }
+
+    //2026-12-30 Guilherme: Faixa informativa no modo preenchimento com acao de re-sincronizar dados do paciente
+    private JPanel criarBannerAutoPreenchimentoFormulario(final FormularioAnamnese form, final String prefixoRascunho, int totalCamposAuto) {
+        AnamneseConstrutorDesignUtil.ModernBuilderCard banner = new AnamneseConstrutorDesignUtil.ModernBuilderCard(
+                10,
+                AnamneseConstrutorDesignUtil.COR_AUTO_BG,
+                AnamneseConstrutorDesignUtil.COR_AUTO_BORDA,
+                AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                true
+        );
+        banner.setLayout(new BorderLayout(10, 4));
+        banner.setBorder(new EmptyBorder(8, 14, 8, 12));
+
+        String msg = suprimirAutoPreenchimentoAtual
+                ? ("Formulário limpo. Clique em \"Puxar dados do paciente\" para preencher " + totalCamposAuto + " campo(s) automaticamente.")
+                : (totalCamposAuto + (totalCamposAuto == 1 ? " campo vinculado" : " campos vinculados") + " ao cadastro do paciente para preenchimento automático.");
+        JLabel lblMsg = new JLabel(msg);
+        lblMsg.setIcon(AnamneseConstrutorDesignUtil.criarIconeRaioAuto(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 14));
+        lblMsg.setIconTextGap(8);
+        lblMsg.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblMsg.setForeground(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO);
+
+        String rotuloBtn = suprimirAutoPreenchimentoAtual ? "Puxar dados do paciente" : "Atualizar dados do paciente";
+        JButton btnAtualizarAuto = AnamneseConstrutorDesignUtil.criarBotaoPill(
+                rotuloBtn,
+                Color.WHITE,
+                new Color(224, 240, 254),
+                AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO,
+                AnamneseConstrutorDesignUtil.COR_AUTO_BORDA,
+                AnamneseConstrutorDesignUtil.criarIconeAtualizar(AnamneseConstrutorDesignUtil.COR_AUTO_TEXTO, 12)
+        );
+        btnAtualizarAuto.addActionListener(e -> atualizarCamposAutoPreenchimentoDoPaciente(form, prefixoRascunho));
+
+        banner.add(lblMsg, BorderLayout.CENTER);
+        banner.add(btnAtualizarAuto, BorderLayout.EAST);
+        return banner;
+    }
+
+    //2026-12-30 Guilherme: Atualiza todos os campos com auto-preenchimento a partir do cadastro atual do paciente
+    private void atualizarCamposAutoPreenchimentoDoPaciente(FormularioAnamnese form, String prefixoRascunho) {
+        if (form == null) {
+            return;
+        }
+        if (this.paciente == null) {
+            JOptionPane.showMessageDialog(this, "Nenhum paciente selecionado para puxar os dados.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        this.suprimirAutoPreenchimentoAtual = false;
+        int atualizados = 0;
+        Map<String, Integer> contadorEnunciados = new HashMap<>();
+        List<PerguntaAnamnese> perguntas = form.getPerguntas();
+        for (int i = 0; i < perguntas.size(); i++) {
+            PerguntaAnamnese p = perguntas.get(i);
+            TipoPerguntaAnamnese tipo = p.getTipoPergunta() != null ? p.getTipoPergunta() : TipoPerguntaAnamnese.TEXTO_LIVRE;
+            String chaveBase = tipo.name() + "_" + normalizarChave(p.getEnunciado());
+            int ocorrencia = contadorEnunciados.getOrDefault(chaveBase, 0) + 1;
+            contadorEnunciados.put(chaveBase, ocorrencia);
+            String qKey = obterChavePergunta(p, ocorrencia, i);
+            String idxKey = "IDX_" + i;
+            CampoPacienteAuto campoAuto = CampoPacienteAuto.fromCodigo(p.getCampoAutoPreenchimento());
+
+            if (tipo == TipoPerguntaAnamnese.TEXTO_LIVRE && campoAuto.isAtivo()) {
+                String val = AnamneseConstrutorDesignUtil.resolverValorPaciente(this.paciente, campoAuto);
+                if (!val.isBlank()) {
+                    salvarValorRascunho(prefixoRascunho, qKey + "__TEXTO", val);
+                    salvarValorRascunho(prefixoRascunho, idxKey + "__TEXTO", val);
+                    atualizados++;
+                }
+            } else if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA && p.getOpcoes() != null) {
+                for (String rotuloBruto : p.getOpcoes()) {
+                    String rotuloLimpo = AnamneseConstrutorDesignUtil.extrairRotuloLimpoCampoLinha(rotuloBruto);
+                    CampoPacienteAuto autoSub = AnamneseConstrutorDesignUtil.extrairAutoCampoLinha(rotuloBruto);
+                    if (autoSub.isAtivo()) {
+                        String val = AnamneseConstrutorDesignUtil.resolverValorPaciente(this.paciente, autoSub);
+                        if (!val.isBlank()) {
+                            String cKey = normalizarChave(rotuloLimpo);
+                            salvarValorRascunho(prefixoRascunho, qKey + "__CAMPO_" + cKey, val);
+                            salvarValorRascunho(prefixoRascunho, idxKey + "__CAMPO_" + cKey, val);
+                            atualizados++;
+                        }
+                    }
+                }
+            } else if (tipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA && campoAuto.isAtivo() && p.getOpcoes() != null) {
+                for (String opBruta : p.getOpcoes()) {
+                    String opLimpa = limparPrefixoParentesesOpcao(opBruta);
+                    if (AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(opLimpa, campoAuto, this.paciente)) {
+                        salvarValorRascunho(prefixoRascunho, qKey + "__OPCAO", opLimpa);
+                        salvarValorRascunho(prefixoRascunho, idxKey + "__OPCAO", opLimpa);
+                        atualizados++;
+                        break;
+                    }
+                }
+            } else if (tipo == TipoPerguntaAnamnese.CAIXA_SELECAO && campoAuto.isAtivo() && p.getOpcoes() != null) {
+                for (String opBruta : p.getOpcoes()) {
+                    String opLimpa = limparPrefixoParentesesOpcao(opBruta);
+                    String opKey = normalizarChave(opLimpa);
+                    boolean match = AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(opLimpa, campoAuto, this.paciente);
+                    salvarValorRascunho(prefixoRascunho, qKey + "__CHK_" + opKey, match ? "true" : "");
+                    salvarValorRascunho(prefixoRascunho, idxKey + "__CHK_" + opKey, match ? "true" : "");
+                    if (match) {
+                        atualizados++;
+                    }
+                }
+            } else if (tipo == TipoPerguntaAnamnese.ESCOLHA_COM_COMPLEMENTO && campoAuto.isAtivo() && p.getOpcoes() != null) {
+                for (String opBruta : p.getOpcoes()) {
+                    if (!opBruta.startsWith(PREFIXO_COMPLEMENTO) && !opBruta.startsWith(PREFIXO_COLUNA) && !opBruta.startsWith(PREFIXO_LINHA)) {
+                        String opLimpa = limparPrefixoParentesesOpcao(opBruta);
+                        String escKey = normalizarChave(opLimpa);
+                        boolean match = AnamneseConstrutorDesignUtil.opcaoCorrespondeAoValorPaciente(opLimpa, campoAuto, this.paciente);
+                        salvarValorRascunho(prefixoRascunho, qKey + "__ESC_" + escKey, match ? "true" : "");
+                        salvarValorRascunho(prefixoRascunho, idxKey + "__ESC_" + escKey, match ? "true" : "");
+                        if (match) {
+                            atualizados++;
+                        }
+                    }
+                }
+            }
+        }
+        renderizarFormularioPreenchimentoOuVisualizacao(form, prefixoRascunho, null, false);
+        if (atualizados == 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Os dados vinculados às perguntas ainda estão em branco no cadastro deste paciente.",
+                    "Preenchimento automático",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        }
     }
 
     private JLabel criarCelulaCabecalhoTabela(String texto) {
@@ -3426,7 +4271,10 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         private final PerguntaAnamnese pergunta;
         private final JTextField txtEnunciado;
         private final JComboBox<TipoPerguntaAnamnese> cmbTipo;
+        //2026-12-30 Guilherme: Campos de auto-preenchimento direto e por subcampo de CAMPOS_LINHA
+        private final JComboBox<CampoPacienteAuto> cmbAutoPreenchimento;
         private final List<JTextField> txtOpcoes;
+        private final List<JComboBox<CampoPacienteAuto>> cmbAutoSubCampos;
         private final List<JComboBox<String>> cmbModosOpcoes;
         private final List<JTextField> txtComplementos;
         private final List<JTextField> txtColunas;
@@ -3436,7 +4284,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 PerguntaAnamnese pergunta,
                 JTextField txtEnunciado,
                 JComboBox<TipoPerguntaAnamnese> cmbTipo,
+                JComboBox<CampoPacienteAuto> cmbAutoPreenchimento,
                 List<JTextField> txtOpcoes,
+                List<JComboBox<CampoPacienteAuto>> cmbAutoSubCampos,
                 List<JComboBox<String>> cmbModosOpcoes,
                 List<JTextField> txtComplementos,
                 List<JTextField> txtColunas,
@@ -3444,7 +4294,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             this.pergunta = pergunta;
             this.txtEnunciado = txtEnunciado;
             this.cmbTipo = cmbTipo;
+            this.cmbAutoPreenchimento = cmbAutoPreenchimento;
             this.txtOpcoes = txtOpcoes;
+            this.cmbAutoSubCampos = cmbAutoSubCampos;
             this.cmbModosOpcoes = cmbModosOpcoes;
             this.txtComplementos = txtComplementos;
             this.txtColunas = txtColunas;
@@ -3459,13 +4311,28 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
             if (tipo != null) {
                 pergunta.setTipoPergunta(tipo);
             }
+            if (cmbAutoPreenchimento != null && AnamneseConstrutorDesignUtil.suportaAutoPreenchimentoDireto(tipo)) {
+                CampoPacienteAuto selAuto = (CampoPacienteAuto) cmbAutoPreenchimento.getSelectedItem();
+                pergunta.setCampoAutoPreenchimento((selAuto != null && selAuto.isAtivo()) ? selAuto.getCodigo() : null);
+            } else if (!AnamneseConstrutorDesignUtil.suportaAutoPreenchimentoDireto(tipo)) {
+                pergunta.setCampoAutoPreenchimento(null);
+            }
             if (tipo == TipoPerguntaAnamnese.MULTIPLA_ESCOLHA
                     || tipo == TipoPerguntaAnamnese.CAIXA_SELECAO
                     || tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
                 List<String> novasOpcoes = new ArrayList<>();
                 for (int i = 0; i < txtOpcoes.size(); i++) {
                     String val = txtOpcoes.get(i).getText();
-                    novasOpcoes.add((val == null || val.isBlank()) ? "Opção " + (i + 1) : val.trim());
+                    String limpo = (val == null || val.isBlank())
+                            ? ((tipo == TipoPerguntaAnamnese.CAMPOS_LINHA ? "Campo " : "Opção ") + (i + 1))
+                            : val.trim();
+                    if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA
+                            && cmbAutoSubCampos != null && i < cmbAutoSubCampos.size()) {
+                        CampoPacienteAuto subAuto = (CampoPacienteAuto) cmbAutoSubCampos.get(i).getSelectedItem();
+                        novasOpcoes.add(AnamneseConstrutorDesignUtil.montarOpcaoCampoLinha(limpo, subAuto));
+                    } else {
+                        novasOpcoes.add(limpo);
+                    }
                 }
                 pergunta.setOpcoes(novasOpcoes);
             } else if (tipo == TipoPerguntaAnamnese.ESCOLHA_COM_COMPLEMENTO) {
@@ -4290,7 +5157,9 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
                 }
             } else if (tipo == TipoPerguntaAnamnese.CAMPOS_LINHA) {
                 List<String> opcoesP = p.getOpcoes() != null ? p.getOpcoes() : Collections.emptyList();
-                for (String rotulo : opcoesP) {
+                for (String rotuloBruto : opcoesP) {
+                    //2026-12-30 Guilherme: Remove tag interna [AUTO:...] dos rotulos ao exportar para DOCX/DOC/PDF/TXT
+                    String rotulo = AnamneseConstrutorDesignUtil.extrairRotuloLimpoCampoLinha(rotuloBruto);
                     String cKey = normalizarChave(rotulo);
                     String v = obterValorMapaCampos(dados, qKey + "__CAMPO_" + cKey, idxKey + "__CAMPO_" + cKey);
                     itemRel.campos.add(new ParRotuloValor(rotulo, v != null ? v : ""));
@@ -5282,7 +6151,8 @@ public class FichaAnaminaseView extends javax.swing.JPanel {
         );
         if (confirmacao == JOptionPane.YES_OPTION) {
             limparRascunhoPreenchimentoFormulario(formularioAtual);
-            abrirPreenchimentoFormulario(formularioAtual, abaAtiva == AbaBarraAnamnese.DROPDOWN_SELECIONAR);
+            //2026-12-30 Guilherme: Mantem os campos limpos apos clicar na vassoura (usuario pode re-puxar pelo botao Atualizar dados)
+            abrirPreenchimentoFormulario(formularioAtual, abaAtiva == AbaBarraAnamnese.DROPDOWN_SELECIONAR, true);
         }
     }//GEN-LAST:event_btnLimparPreenchimentoActionPerformed
 
