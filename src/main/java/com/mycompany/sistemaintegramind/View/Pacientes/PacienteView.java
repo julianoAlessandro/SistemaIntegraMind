@@ -1362,6 +1362,10 @@ public class PacienteView extends javax.swing.JPanel {
 
         if (pacienteEditar.getId() == null) {
             pacientejpa.CadastrarCliente(pacienteEditar);
+
+            //2026-12-30 Juliano: Atualizando a tabela após cadastrar o paciente
+            carregartabela();
+            
             try {
                 limparTelaCadastroPaciente();
             } catch (IOException ex) {
