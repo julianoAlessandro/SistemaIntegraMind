@@ -50,6 +50,20 @@ public class PacienteJPA implements PacienteDAO {
     // esse
     // arquivo
     // novamente
+    //2026-12-30 Guilherme: Cache de curta duração para evitar 5 consultas repetidas de listarPacientes ao abrir abas da Ficha
+    private static final long CACHE_PACIENTES_TTL_MS = 20_000L;
+    private static final Object LOCK_CACHE_PACIENTES = new Object();
+    private static List<Paciente> cachePacientesAtivos;
+    private static long cachePacientesExpiracaoMs = 0L;
+
+    //2026-12-30 Guilherme: Invalida o cache em memória sempre que houver alteração na tabela de pacientes
+    public static void invalidarCachePacientes() {
+        synchronized (LOCK_CACHE_PACIENTES) {
+            cachePacientesAtivos = null;
+            cachePacientesExpiracaoMs = 0L;
+        }
+    }
+
     @Override
     public void CadastrarCliente(Paciente cliente) {
         EntityManager em = JPAUtil.getEntityManager(); // 2026-08-08 Guilherme: Utilitario para reduzir o tempo de entrada do login
@@ -60,6 +74,7 @@ public class PacienteJPA implements PacienteDAO {
             em.getTransaction().begin();
             em.persist(cliente);
             em.getTransaction().commit();
+            invalidarCachePacientes();
         } catch (Exception e) {
             if (em != null && em.getTransaction().isActive()) {
                 em.getTransaction().rollback();
@@ -75,6 +90,13 @@ public class PacienteJPA implements PacienteDAO {
 
     @Override
     public List<Paciente> listarPacientes() {
+        //2026-12-30 Guilherme: Retorna cópia do cache se ainda estiver válido para evitar consultas repetidas nas 5 abas
+        synchronized (LOCK_CACHE_PACIENTES) {
+            if (cachePacientesAtivos != null && System.currentTimeMillis() < cachePacientesExpiracaoMs) {
+                return new ArrayList<>(cachePacientesAtivos);
+            }
+        }
+
         EntityManager em = JPAUtil.getEntityManager();
         List<Paciente> listClientes = new ArrayList<>();
 
@@ -90,6 +112,10 @@ public class PacienteJPA implements PacienteDAO {
             cq.select(RootCliente).where(somenteClienteAtivo);
 
             listClientes = em.createQuery(cq).getResultList();
+            synchronized (LOCK_CACHE_PACIENTES) {
+                cachePacientesAtivos = new ArrayList<>(listClientes);
+                cachePacientesExpiracaoMs = System.currentTimeMillis() + CACHE_PACIENTES_TTL_MS;
+            }
 
         } catch (Exception e) {
             if (em != null && em.getTransaction().isActive()) {
@@ -154,6 +180,7 @@ public class PacienteJPA implements PacienteDAO {
             em.getTransaction().begin();
             em.remove(em.merge(cliente));
             em.getTransaction().commit();
+            invalidarCachePacientes();
 
         } catch (Exception e) {
             if (em != null && em.getTransaction().isActive()) {
@@ -174,6 +201,7 @@ public class PacienteJPA implements PacienteDAO {
             em.getTransaction().begin();
             em.merge(paciente);
             em.getTransaction().commit();
+            invalidarCachePacientes();
         } catch (Exception e) {
             if (em != null && em.getTransaction().isActive()) {
                 em.getTransaction().rollback();

@@ -10,6 +10,8 @@ import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.Sexo;
 import com.mycompany.sistemaintegramind.Model.entidades.Enumeradores.EstadosBrasileiros;
@@ -49,6 +51,9 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtCPF.setText(paciente.getCpf());
         txtSexo.setText(sexo);
         txtProfissao.setText(paciente.getProfissao());
+        //2027-01-02 Guilherme: Configura campo Idade somente leitura e calcula automaticamente a partir da data de nascimento
+        configurarCampoIdade();
+        atualizarIdadePorData(paciente.getDataNascimento());
 
         //2026-10-01 Juliano: Contatos
         txtTelefoneCelular.setText(paciente.getTelefoneCelular());
@@ -124,6 +129,23 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         //2026-12-22 Juliano: Monitorando os dados pessoais
         monitorarAlteracoesPerfil(txtNome);
         monitorarAlteracoesPerfil(txtDataNascimento);
+        //2027-01-02 Guilherme: Recalcula a idade em tempo real quando a data de nascimento é alterada
+        txtDataNascimento.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                atualizarIdadePorTexto(txtDataNascimento.getText());
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                atualizarIdadePorTexto(txtDataNascimento.getText());
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                atualizarIdadePorTexto(txtDataNascimento.getText());
+            }
+        });
         monitorarAlteracoesPerfil(txtCPF);
         monitorarAlteracoesPerfil(txtSexo);
         monitorarAlteracoesPerfil(txtProfissao);
@@ -198,6 +220,8 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtCPF.setText(paciente.getCpf());
         txtSexo.setText(sexo);
         txtProfissao.setText(paciente.getProfissao());
+        //2027-01-02 Guilherme: Atualiza a idade calculada ao trocar de paciente
+        atualizarIdadePorData(paciente.getDataNascimento());
 
         //2026-12-15 Juliano: Contatos
         txtTelefoneCelular.setText(paciente.getTelefoneCelular());
@@ -217,6 +241,63 @@ public class FichaPerfilPacienteView extends javax.swing.JPanel {
         txtCidade.setText(paciente.getCidade());
         txtEstado.setText(estado);
     }
+    //2027-01-02 Guilherme: Estiliza o campo Idade como somente leitura calculado automaticamente
+    private void configurarCampoIdade() {
+        txtIdade.setEditable(false);
+        txtIdade.setBackground(new Color(241, 245, 249));
+        txtIdade.setForeground(new Color(15, 23, 42));
+    }
+
+    //2027-01-02 Guilherme: Calcula e formata a idade a partir de LocalDate
+    private void atualizarIdadePorData(LocalDate dataNascimento) {
+        txtIdade.setText(calcularIdadeFormatada(dataNascimento));
+    }
+
+    //2027-01-02 Guilherme: Interpreta a data digitada (yyyy-MM-dd ou dd/MM/yyyy) e atualiza o campo Idade
+    private void atualizarIdadePorTexto(String textoData) {
+        if (textoData == null) {
+            txtIdade.setText("");
+            return;
+        }
+        String limpo = textoData.trim();
+        if (limpo.isEmpty() || "null".equalsIgnoreCase(limpo)) {
+            txtIdade.setText("");
+            return;
+        }
+        LocalDate parsed = null;
+        try {
+            parsed = LocalDate.parse(limpo);
+        } catch (DateTimeParseException ignored) {
+            try {
+                parsed = LocalDate.parse(limpo, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            } catch (DateTimeParseException ignored2) {
+            }
+        }
+        txtIdade.setText(calcularIdadeFormatada(parsed));
+    }
+
+    //2027-01-02 Guilherme: Retorna a idade formatada em anos (ou meses/dias para menores de 1 ano)
+    private static String calcularIdadeFormatada(LocalDate dataNascimento) {
+        if (dataNascimento == null) {
+            return "";
+        }
+        LocalDate hoje = LocalDate.now();
+        if (dataNascimento.isAfter(hoje)) {
+            return "";
+        }
+        Period periodo = Period.between(dataNascimento, hoje);
+        int anos = periodo.getYears();
+        if (anos >= 1) {
+            return anos == 1 ? "1 ano" : anos + " anos";
+        }
+        int meses = periodo.getMonths();
+        if (meses >= 1) {
+            return meses == 1 ? "1 mês" : meses + " meses";
+        }
+        int dias = periodo.getDays();
+        return dias == 1 ? "1 dia" : dias + " dias";
+    }
+
 //2026-12-22 Juliano: Salvando automaticamente o perfil do paciente
 private void salvarPerfilAutomaticamente() {
 
@@ -333,6 +414,8 @@ private void salvarPerfilAutomaticamente() {
         txtDataNascimento = new javax.swing.JTextField();
         jLabel3 = new javax.swing.JLabel();
         txtCPF = new javax.swing.JTextField();
+        lblIdade = new javax.swing.JLabel();
+        txtIdade = new javax.swing.JTextField();
         jLabel6 = new javax.swing.JLabel();
         jLabel10 = new javax.swing.JLabel();
         container2 = new com.mycompany.sistemaintegramind.View.Componentes.Container();
@@ -521,6 +604,25 @@ private void salvarPerfilAutomaticamente() {
         gridBagConstraints.ipady = 8;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
         container1.add(txtCPF, gridBagConstraints);
+
+        lblIdade.setText("Idade");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.ipadx = 55;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 5, 0);
+        container1.add(lblIdade, gridBagConstraints);
+
+        txtIdade.setEditable(false);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 4;
+        gridBagConstraints.ipadx = 160;
+        gridBagConstraints.ipady = 8;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 10, 0);
+        container1.add(txtIdade, gridBagConstraints);
 
         jLabel6.setText("Nome");
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -1049,7 +1151,9 @@ private void salvarPerfilAutomaticamente() {
     private com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader seletorPacienteHeader;
     private javax.swing.JTextField txtBairro;
     private javax.swing.JTextField txtCEP;
+    private javax.swing.JLabel lblIdade;
     private javax.swing.JTextField txtCPF;
+    private javax.swing.JTextField txtIdade;
     private javax.swing.JTextField txtCidade;
     private javax.swing.JTextField txtComplemento;
     private javax.swing.JTextField txtDataNascimento;

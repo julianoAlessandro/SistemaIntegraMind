@@ -174,7 +174,9 @@ public class AnamneseJPA implements AnamneseDAO {
                     for (int k = 0; k < opCount; k++) {
                         opcoes.add(props.getProperty(pPref + "op." + k, ""));
                     }
-                    form.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tPerg, opcoes));
+                    //2026-12-30 Guilherme: Carrega o mapeamento de preenchimento automatico salvo em disco
+                    String campoAuto = props.getProperty(pPref + "autoPreenchimento", "");
+                    form.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tPerg, opcoes, campoAuto));
                 }
 
                 sincronizarMemoriaInterno(form);
@@ -213,6 +215,8 @@ public class AnamneseJPA implements AnamneseDAO {
                     props.setProperty(pPref + "enunciado", p.getEnunciado() != null ? p.getEnunciado() : "");
                     props.setProperty(pPref + "ordem", String.valueOf(p.getOrdem() != null ? p.getOrdem() : (j + 1)));
                     props.setProperty(pPref + "tipo", (p.getTipoPergunta() != null ? p.getTipoPergunta() : TipoPerguntaAnamnese.TEXTO_LIVRE).name());
+                    //2026-12-30 Guilherme: Persiste o campo de preenchimento automatico da pergunta
+                    props.setProperty(pPref + "autoPreenchimento", p.getCampoAutoPreenchimento() != null ? p.getCampoAutoPreenchimento() : "");
                     List<String> ops = p.getOpcoes();
                     props.setProperty(pPref + "opcoes.count", String.valueOf(ops != null ? ops.size() : 0));
                     if (ops != null) {
@@ -312,7 +316,9 @@ public class AnamneseJPA implements AnamneseDAO {
                     for (int k = 0; k < opCount; k++) {
                         ops.add(props.getProperty(pPref + "op." + k, ""));
                     }
-                    formSnapshot.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tPerg, ops));
+                    //2026-12-30 Guilherme: Preserva campo de preenchimento automatico no snapshot da resposta
+                    String campoAuto = props.getProperty(pPref + "autoPreenchimento", "");
+                    formSnapshot.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tPerg, ops, campoAuto));
                 }
 
                 FormularioAnamnese formAssociado = !formSnapshot.getPerguntas().isEmpty()
@@ -398,6 +404,8 @@ public class AnamneseJPA implements AnamneseDAO {
                         props.setProperty(pPref + "enunciado", p.getEnunciado() != null ? p.getEnunciado() : "");
                         props.setProperty(pPref + "ordem", String.valueOf(p.getOrdem() != null ? p.getOrdem() : (j + 1)));
                         props.setProperty(pPref + "tipo", (p.getTipoPergunta() != null ? p.getTipoPergunta() : TipoPerguntaAnamnese.TEXTO_LIVRE).name());
+                        //2026-12-30 Guilherme: Persiste campo de preenchimento automatico no snapshot da resposta
+                        props.setProperty(pPref + "autoPreenchimento", p.getCampoAutoPreenchimento() != null ? p.getCampoAutoPreenchimento() : "");
                         List<String> ops = p.getOpcoes();
                         props.setProperty(pPref + "opcoes.count", String.valueOf(ops != null ? ops.size() : 0));
                         if (ops != null) {
@@ -435,11 +443,16 @@ public class AnamneseJPA implements AnamneseDAO {
     }
 
     private static void addPergunta(FormularioAnamnese form, String enunciado, TipoPerguntaAnamnese tipo, String... opcoes) {
+        addPerguntaAuto(form, enunciado, tipo, null, opcoes);
+    }
+
+    //2026-12-30 Guilherme: Auxiliar para adicionar perguntas de modelo padrao com preenchimento automatico do paciente
+    private static void addPerguntaAuto(FormularioAnamnese form, String enunciado, TipoPerguntaAnamnese tipo, String campoAuto, String... opcoes) {
         int ordem = form.getPerguntas().size() + 1;
         List<String> listaOpcoes = (opcoes != null && opcoes.length > 0)
                 ? new ArrayList<>(Arrays.asList(opcoes))
                 : new ArrayList<>();
-        form.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tipo, listaOpcoes));
+        form.adicionarPergunta(new PerguntaAnamnese(enunciado, ordem, tipo, listaOpcoes, campoAuto));
     }
 
     public static FormularioAnamnese criarTemplatePadrao(TipoModeloAnamnese tipo) {
@@ -452,18 +465,19 @@ public class AnamneseJPA implements AnamneseDAO {
 
             // 1 - Identificação
             addPergunta(form, "1 - Identificação", TipoPerguntaAnamnese.SECAO_TITULO);
-            addPergunta(form, "Nome da criança e/ou adolescente:", TipoPerguntaAnamnese.TEXTO_LIVRE);
-            addPergunta(form, "Sexo:", TipoPerguntaAnamnese.MULTIPLA_ESCOLHA, "masc.", "fem.");
+            //2026-12-30 Guilherme: Campos de identificacao pre-vinculados ao cadastro do paciente para auto-preenchimento
+            addPerguntaAuto(form, "Nome da criança e/ou adolescente:", TipoPerguntaAnamnese.TEXTO_LIVRE, "NOME");
+            addPerguntaAuto(form, "Sexo:", TipoPerguntaAnamnese.MULTIPLA_ESCOLHA, "SEXO", "masc.", "fem.");
             addPergunta(form, "Data de nascimento e Idade:", TipoPerguntaAnamnese.CAMPOS_LINHA,
-                    "Data de nascimento (dd/mm/aaaa)", "Idade (anos e meses)");
+                    "Data de nascimento (dd/mm/aaaa)[AUTO:DATA_NASCIMENTO]", "Idade (anos e meses)[AUTO:IDADE]");
             addPergunta(form, "É filho:", TipoPerguntaAnamnese.MULTIPLA_ESCOLHA, "natural", "adotivo");
-            addPergunta(form, "Telefone:", TipoPerguntaAnamnese.TEXTO_LIVRE);
+            addPerguntaAuto(form, "Telefone:", TipoPerguntaAnamnese.TEXTO_LIVRE, "TELEFONE_PRINCIPAL");
             addPergunta(form, "Trabalho dos pais:", TipoPerguntaAnamnese.CAMPOS_LINHA,
                     "Trab. Mãe", "Trab. Pai");
             addPergunta(form, "Endereço residencial do cliente (Rua/Av e Bairro):", TipoPerguntaAnamnese.CAMPOS_LINHA,
-                    "Rua/ Av", "Bairro");
+                    "Rua/ Av[AUTO:RUA_NUMERO]", "Bairro[AUTO:BAIRRO]");
             addPergunta(form, "Endereço residencial do cliente (Cidade/UF e CEP):", TipoPerguntaAnamnese.CAMPOS_LINHA,
-                    "Cidade/ UF", "CEP");
+                    "Cidade/ UF[AUTO:CIDADE_UF]", "CEP[AUTO:CEP]");
             addPergunta(form, "Local de trab. do pai e mãe:", TipoPerguntaAnamnese.TEXTO_LIVRE);
             addPergunta(form, "Obs:", TipoPerguntaAnamnese.TEXTO_LIVRE);
             addPergunta(form, "Nome do responsável que trouxe para o atendimento:", TipoPerguntaAnamnese.TEXTO_LIVRE);
@@ -563,7 +577,7 @@ public class AnamneseJPA implements AnamneseDAO {
             addPergunta(form, "Sofreu algum tipo de operação? Qual? Com que idade?", TipoPerguntaAnamnese.TEXTO_LIVRE);
             addPergunta(form, "Teve convulsão? Com que idade? Descreva a mesma.", TipoPerguntaAnamnese.TEXTO_LIVRE);
             addPergunta(form, "Local, Data e Responsável pela anamnese:", TipoPerguntaAnamnese.CAMPOS_LINHA,
-                    "Cidade", "Dia", "Mês", "Ano (20__)", "Responsável pela anamnese");
+                    "Cidade[AUTO:CIDADE]", "Dia", "Mês", "Ano (20__)", "Responsável pela anamnese");
 
             return form;
         } else {
@@ -671,11 +685,13 @@ public class AnamneseJPA implements AnamneseDAO {
                     gerenciado.getPerguntas().clear();
                     int ord = 1;
                     for (PerguntaAnamnese p : formulario.getPerguntas()) {
+                        //2026-12-30 Guilherme: Copia tambem o campo de preenchimento automatico ao atualizar formulario no JPA
                         PerguntaAnamnese novaPergunta = new PerguntaAnamnese(
                                 p.getEnunciado(),
                                 ord++,
                                 p.getTipoPergunta(),
-                                p.getOpcoes()
+                                p.getOpcoes(),
+                                p.getCampoAutoPreenchimento()
                         );
                         gerenciado.adicionarPergunta(novaPergunta);
                     }

@@ -120,6 +120,7 @@ public class FormatarTabelas {
     
     public static DefaultTableModel formatarTabelaListarPacientes(){
            //2025-11-22 Juliano definindo o nome das colunas da tabela
+        //2026-12-28 Guilherme: Impede edição das células da tabela de listagem (evita selecionar/editar a célula ao clicar no botão Ficha)
         DefaultTableModel modelo = new DefaultTableModel(
                 new Object[]{
                     "Nome",
@@ -138,7 +139,12 @@ public class FormatarTabelas {
                   
                 },
                 0
-        );
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
         return modelo;
     }
 }

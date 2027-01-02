@@ -5,6 +5,7 @@
 package com.mycompany.sistemaintegramind.View.Avisos;
 
 import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
+import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.LicencaTelasDesignUtil;
 
 /**
  *
@@ -23,6 +24,8 @@ import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
             initComponents();
             //2026-11-28 Juliano: Fecha somente a janela de aviso
             btnDarOKLicencaExpirou.addActionListener(e -> dispose());
+            //2026-12-29 Guilherme: Aplica o design visual de licença expirada mantendo a lógica original
+            LicencaTelasDesignUtil.aplicarEstiloLicencaExpirada(this, btnDarOKLicencaExpirou);
         }
 
         /**

@@ -85,6 +85,11 @@ public class PacienteView extends javax.swing.JPanel {
     private List<Paciente> listarPacientesFiltrados;
     private Paciente pacienteSelecionado;
     private boolean abrindoFicha = false;
+    //2026-12-28 Guilherme: Cache dos pacientes listados na tabela e renderizadores para abertura rápida e efeito hover
+    private final java.util.Map<Long, Paciente> cachePacientesTabela = new java.util.HashMap<>();
+    private BotaoRenderizarIcones rendererBotaoFicha;
+    private BotaoRenderizarIcones rendererBotaoWhatsApp;
+    private java.awt.Image iconeModalFichaCache;
     private File arquivoSelecionado;
 
     // 2026-11-03 Juliano: Controle do Chrome para WhatsApp
@@ -1105,8 +1110,12 @@ public class PacienteView extends javax.swing.JPanel {
     private void carregartabela() {
         DefaultTableModel model = (DefaultTableModel) tblPacientes.getModel();
         model.setRowCount(0);
+        cachePacientesTabela.clear();
         List<Paciente> listarPacientes = pacientejpa.listarPacientes();
         for (Paciente paciente : listarPacientes) {
+            if (paciente.getId() != null) {
+                cachePacientesTabela.put(paciente.getId(), paciente);
+            }
             model.addRow(new Object[]{
                 paciente.getNome(),
                 paciente.getId(),
@@ -1119,7 +1128,8 @@ public class PacienteView extends javax.swing.JPanel {
                 paciente.getBairro(),
                 paciente.getComplemento(),
                 paciente.getNumero(),
-                "X"
+                "",
+                ""
             });
         }
     }
@@ -1561,20 +1571,31 @@ public class PacienteView extends javax.swing.JPanel {
         DefaultTableModel modelo = FormatarTabelas.formatarTabelaListarPacientes();
         tblPacientes.setModel(modelo);
 
-        tblPacientes.getColumnModel().getColumn(11).setMaxWidth(50);
+        //2026-12-28 Guilherme: Mantém referência dos renderizadores para destacar hover no botão Ficha e Contato
+        rendererBotaoFicha = new BotaoRenderizarIcones("/imagens/prontuario.png");
+        tblPacientes.getColumnModel().getColumn(11).setMinWidth(48);
+        tblPacientes.getColumnModel().getColumn(11).setPreferredWidth(52);
+        tblPacientes.getColumnModel().getColumn(11).setMaxWidth(56);
         tblPacientes.getColumnModel().getColumn(11)
-                .setCellRenderer(new BotaoRenderizarIcones("/imagens/prontuario.png"));
+                .setCellRenderer(rendererBotaoFicha);
 
         //2026-11-03 Juliano: Incluindo botão do whatsapp para redirecionar a conversa no whatsapp
-        tblPacientes.getColumnModel().getColumn(12).setMaxWidth(40);
+        rendererBotaoWhatsApp = new BotaoRenderizarIcones("/imagens/whatsapp_icon-icons.com_62756.png");
+        tblPacientes.getColumnModel().getColumn(12).setMinWidth(42);
+        tblPacientes.getColumnModel().getColumn(12).setPreferredWidth(46);
+        tblPacientes.getColumnModel().getColumn(12).setMaxWidth(50);
         tblPacientes.getColumnModel().getColumn(12)
-                .setCellRenderer(new BotaoRenderizarIcones("/imagens/whatsapp_icon-icons.com_62756.png"));
+                .setCellRenderer(rendererBotaoWhatsApp);
 
         List<Paciente> listarPacientes = pacientejpa.listarPacientes();
 
         modelo.setRowCount(0);
+        cachePacientesTabela.clear();
 
         for (Paciente p : listarPacientes) {
+            if (p.getId() != null) {
+                cachePacientesTabela.put(p.getId(), p);
+            }
             modelo.addRow(new Object[]{
                 p.getNome(),
                 p.getId(),
@@ -1626,7 +1647,11 @@ public class PacienteView extends javax.swing.JPanel {
         DefaultTableModel model = (DefaultTableModel) tblPacientes.getModel();
         model.setRowCount(0); // 2025-11-28 Juliano limpa tudo deixar a tabela vazia para chegar a tabela agora filtrada
 
+        cachePacientesTabela.clear();
         for (Paciente pacientes : listarPacientesFiltrados) {
+            if (pacientes.getId() != null) {
+                cachePacientesTabela.put(pacientes.getId(), pacientes);
+            }
             model.addRow(new Object[]{
                 pacientes.getNome(),
                 pacientes.getId(),
@@ -1638,8 +1663,9 @@ public class PacienteView extends javax.swing.JPanel {
                 pacientes.getRua(),
                 pacientes.getBairro(),
                 pacientes.getComplemento(),
-                pacientes.getNumero()
-
+                pacientes.getNumero(),
+                "",
+                ""
             });
 
         }
@@ -1660,7 +1686,11 @@ public class PacienteView extends javax.swing.JPanel {
         DefaultTableModel model = (DefaultTableModel) tblPacientes.getModel();
         List<Paciente> listarPacientesAtivos = pacientejpa.listarPacientes();
         model.setRowCount(0);
+        cachePacientesTabela.clear();
         for (Paciente paciente : listarPacientesAtivos) {
+            if (paciente.getId() != null) {
+                cachePacientesTabela.put(paciente.getId(), paciente);
+            }
             model.addRow(new Object[]{
                 paciente.getNome(),
                 paciente.getId(),
@@ -1672,7 +1702,9 @@ public class PacienteView extends javax.swing.JPanel {
                 paciente.getRua(),
                 paciente.getBairro(),
                 paciente.getComplemento(),
-                paciente.getNumero()
+                paciente.getNumero(),
+                "",
+                ""
             });
         }
 
@@ -2223,86 +2255,171 @@ public class PacienteView extends javax.swing.JPanel {
     }
 // 2026-11-11 Juliano: Controlando os cliques na tabela de pacientes
 
+    //2026-12-28 Guilherme: Melhora o botão Ficha/Contato na tabela com cursor pointer, hover visual e disparo imediato no primeiro clique sem selecionar a célula
     private void configurarCliqueTabelaPacientes() {
+
+        tblPacientes.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent evt) {
+                int linhaView = tblPacientes.rowAtPoint(evt.getPoint());
+                int colunaView = tblPacientes.columnAtPoint(evt.getPoint());
+                int colunaModel = (colunaView >= 0) ? tblPacientes.convertColumnIndexToModel(colunaView) : -1;
+
+                boolean sobreFicha = linhaView >= 0 && colunaModel == 11;
+                boolean sobreWhatsApp = linhaView >= 0 && colunaModel == 12;
+
+                if (sobreFicha || sobreWhatsApp) {
+                    tblPacientes.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+                    tblPacientes.setToolTipText(sobreFicha ? "Abrir ficha do paciente" : "Abrir conversa no WhatsApp");
+                } else {
+                    tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
+                    tblPacientes.setToolTipText(null);
+                }
+
+                boolean precisaRepaint = false;
+                if (rendererBotaoFicha != null) {
+                    int novoHoverFicha = sobreFicha ? linhaView : -1;
+                    if (rendererBotaoFicha.getLinhaHover() != novoHoverFicha) {
+                        rendererBotaoFicha.setLinhaHover(novoHoverFicha);
+                        precisaRepaint = true;
+                    }
+                }
+                if (rendererBotaoWhatsApp != null) {
+                    int novoHoverWhats = sobreWhatsApp ? linhaView : -1;
+                    if (rendererBotaoWhatsApp.getLinhaHover() != novoHoverWhats) {
+                        rendererBotaoWhatsApp.setLinhaHover(novoHoverWhats);
+                        precisaRepaint = true;
+                    }
+                }
+                if (precisaRepaint) {
+                    tblPacientes.repaint();
+                }
+            }
+        });
 
         tblPacientes.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
+                tblPacientes.setToolTipText(null);
+                boolean precisaRepaint = false;
+                if (rendererBotaoFicha != null && rendererBotaoFicha.getLinhaHover() != -1) {
+                    rendererBotaoFicha.setLinhaHover(-1);
+                    precisaRepaint = true;
+                }
+                if (rendererBotaoWhatsApp != null && rendererBotaoWhatsApp.getLinhaHover() != -1) {
+                    rendererBotaoWhatsApp.setLinhaHover(-1);
+                    precisaRepaint = true;
+                }
+                if (precisaRepaint) {
+                    tblPacientes.repaint();
+                }
+            }
 
-                if (evt.getClickCount() == 1) {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent evt) {
+                if (!javax.swing.SwingUtilities.isLeftMouseButton(evt)) {
+                    return;
+                }
 
-                    int coluna = tblPacientes.columnAtPoint(evt.getPoint());
-                    int linha = tblPacientes.rowAtPoint(evt.getPoint());
+                int colunaView = tblPacientes.columnAtPoint(evt.getPoint());
+                int linhaView = tblPacientes.rowAtPoint(evt.getPoint());
 
-                    if (linha < 0) {
+                if (linhaView < 0 || colunaView < 0) {
+                    return;
+                }
+
+                int colunaModel = tblPacientes.convertColumnIndexToModel(colunaView);
+                int linhaModel = tblPacientes.convertRowIndexToModel(linhaView);
+
+                // 2026-11-03 Juliano: Abrindo WhatsApp do paciente
+                if (colunaModel == 12) {
+                    evt.consume();
+                    if (tblPacientes.isEditing()) {
+                        tblPacientes.getCellEditor().cancelCellEditing();
+                    }
+
+                    Object valorTelefone = tblPacientes.getModel().getValueAt(linhaModel, 4);
+                    String telefone = valorTelefone != null ? valorTelefone.toString() : "";
+                    abrirWhatsApp(telefone);
+                    return;
+                }
+
+                // 2026-09-02 Juliano: Permitindo abrir a tela de perfil do paciente
+                // 2026-12-28 Guilherme: Dispara abertura da ficha imediatamente no primeiro clique (mousePressed) sem selecionar/editar a célula
+                if (colunaModel == 11) {
+                    evt.consume();
+                    if (tblPacientes.isEditing()) {
+                        tblPacientes.getCellEditor().cancelCellEditing();
+                    }
+
+                    if (abrindoFicha) {
                         return;
                     }
 
-                    // 2026-11-03 Juliano: Abrindo WhatsApp do paciente
-                    if (coluna == 12) {
+                    abrindoFicha = true;
+                    tblPacientes.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
 
-                        Object valorTelefone = tblPacientes.getValueAt(linha, 4);
+                    try {
+                        // 2026-09-02 Juliano: Pega o id da linha selecionada para recuperar o objeto no banco
+                        Object idObj = tblPacientes.getModel().getValueAt(linhaModel, 1);
+                        if (!(idObj instanceof Long)) {
+                            return;
+                        }
+                        Long idPaciente = (Long) idObj;
 
-                        String telefone = valorTelefone != null
-                                ? valorTelefone.toString()
-                                : "";
-
-                        abrirWhatsApp(telefone);
-
-                        return;
-                    }
-
-                    // 2026-09-02 Juliano: Permitindo abrir a tela de perfil do paciente
-                    if (coluna == 11) {
-
-                        if (abrindoFicha) {
+                        //2026-12-28 Guilherme: Usa o paciente em cache em memória para abertura instantânea (fallback para banco se ausente)
+                        pacienteSelecionado = cachePacientesTabela.get(idPaciente);
+                        if (pacienteSelecionado == null) {
+                            // 2026-09-02 Juliano: Passando o id no método buscar para poder recuperar o id da linha selecionada
+                            pacienteSelecionado = pacientejpa.buscarPorId(idPaciente);
+                        }
+                        if (pacienteSelecionado == null) {
                             return;
                         }
 
-                        abrindoFicha = true;
+                        //2026-09-03 Juliano: Abrindo a ficha completa do paciente
+                        FichaMenuPrincipalPacienteView painelFicha = new FichaMenuPrincipalPacienteView(pacienteSelecionado);
 
-                        try {
-                            PacienteJPA pacientejpa = new PacienteJPA();
+                        //2026-09-03 Juliano: Realizando a criação do modal
+                        //2027-01-02 Guilherme: Abre a ficha do paciente em JFrame maximizado (tela cheia nativa por padrão)
+                        javax.swing.JFrame janelaFicha = new javax.swing.JFrame("Ficha do Paciente - " + pacienteSelecionado.getNome());
 
-                            // 2026-09-02 Juliano: Pega o id da linha selecionada para recuperar o objeto no banco
-                            Long idPaciente = (Long) tblPacientes.getValueAt(linha, 1);
+                        //2026-10-05 Juliano: Define que o X deve realmente destruir o diálogo
+                        janelaFicha.setDefaultCloseOperation(javax.swing.JFrame.DISPOSE_ON_CLOSE);
 
-                            // 2026-09-02 Juliano: Passando o id no método buscar para poder recuperar o id da linha selecionada
-                            pacienteSelecionado = pacientejpa.buscarPorId(idPaciente);
-
-                            //2026-09-03 Juliano: Abrindo a ficha completa do paciente
-                            FichaMenuPrincipalPacienteView painelFicha = new FichaMenuPrincipalPacienteView(pacienteSelecionado);
-
-                            //2026-09-03 Juliano: Realizando a criação do modal
-                            javax.swing.JDialog modal = new javax.swing.JDialog((java.awt.Frame) null, "Ficha do Paciente - " + pacienteSelecionado.getNome(), true);
-
-                            //2026-10-05 Juliano: Define que o X deve realmente destruir o diálogo
-                            modal.setDefaultCloseOperation(javax.swing.JDialog.DISPOSE_ON_CLOSE);
-
-                            //2026-09-04 Juliano: Adicionando um icone ao lado do título do modal
-                            modal.setIconImage(
-                                    new javax.swing.ImageIcon(
-                                            getClass().getResource("/imagens/PacienteModal.png")
-                                    ).getImage()
-                            );
-
-                            modal.getContentPane().add(painelFicha);
-
-                            //2026-09-03 Juliano: Pega o tamanho total do monitor e aplica no modal (Tela Cheia)
-                            java.awt.Dimension screenSize = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
-                            modal.setSize(screenSize);
-
-                            // 2026-09-03 Juliano: Centraliza e exibe o modal
-                            modal.setLocationRelativeTo(null);
-                            modal.setVisible(true);
-
-                            //2026-12-22 Juliano: Atualizando a tabela após fechar a ficha
-                            carregartabela();
-
-                        } finally {
-                            // Libera para poder abrir outra ficha depois
-                            abrindoFicha = false;
+                        //2026-09-04 Juliano: Adicionando um icone ao lado do título do modal
+                        //2026-12-28 Guilherme: Reutiliza ícone em cache para evitar recarregamento de recurso a cada clique
+                        if (iconeModalFichaCache == null) {
+                            iconeModalFichaCache = new javax.swing.ImageIcon(
+                                    getClass().getResource("/imagens/PacienteModal.png")
+                            ).getImage();
                         }
+                        janelaFicha.setIconImage(iconeModalFichaCache);
+
+                        janelaFicha.getContentPane().add(painelFicha);
+
+                        //2026-09-03 Juliano: Pega o tamanho total do monitor e aplica no modal (Tela Cheia)
+                        //2027-01-02 Guilherme: Define tamanho de restauração e maximiza em tela cheia por padrão
+                        janelaFicha.setSize(1280, 720);
+                        janelaFicha.setLocationRelativeTo(null);
+                        janelaFicha.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+
+                        //2026-12-22 Juliano: Atualizando a tabela após fechar a ficha
+                        janelaFicha.addWindowListener(new java.awt.event.WindowAdapter() {
+                            @Override
+                            public void windowClosed(java.awt.event.WindowEvent e) {
+                                carregartabela();
+                            }
+                        });
+
+                        tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
+                        janelaFicha.setVisible(true);
+
+                    } finally {
+                        tblPacientes.setCursor(java.awt.Cursor.getDefaultCursor());
+                        // Libera para poder abrir outra ficha depois
+                        abrindoFicha = false;
                     }
                 }
             }

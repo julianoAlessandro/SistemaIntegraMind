@@ -21,6 +21,7 @@ import com.mycompany.sistemaintegramind.View.Configuracoes.ConfiguracoesView;
 import com.mycompany.sistemaintegramind.View.ModalValidarToken.ValidarTokenView;
 import com.mycompany.sistemaintegramind.View.Recursos.RecursoView;
 import com.mycompany.sistemaintegramind.util.Utilitarios.AlternarEntreJanelasMenu;
+import com.mycompany.sistemaintegramind.util.Utilitarios.CursorGlobalUtil;
 import com.mycompany.sistemaintegramind.util.Utilitarios.ImagemUtil;
 
 import java.awt.BorderLayout;
@@ -60,6 +61,8 @@ public class MainMenu extends javax.swing.JFrame {
     }
 
     public MainMenu(Usuarios usuarioLogado) {
+        //2027-01-02 Guilherme: Ativa cursor pointer global para todos os botões e itens clicáveis do sistema
+        CursorGlobalUtil.instalar();
         initComponents();
         //2026-01-13 Guilherme: Define o padrão brasileiro para toda a aplicação
         Locale.setDefault(new Locale("pt", "BR"));
