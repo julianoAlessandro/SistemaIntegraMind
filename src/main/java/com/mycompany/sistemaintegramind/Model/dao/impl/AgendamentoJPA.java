@@ -288,21 +288,28 @@ public class AgendamentoJPA implements AgendamentoDAO {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
+            //2027-01-01 Guilherme: Alinha o card "Receita - Total do mês" com os gráficos do Painel (mês atual e não cancelados)
+            LocalDate hoje = LocalDate.now();
+            LocalDate inicioMes = hoje.withDayOfMonth(1);
+            LocalDate fimMes = hoje.withDayOfMonth(hoje.lengthOfMonth());
 
             BigDecimal faturamento = em.createQuery(
                     "SELECT COALESCE(SUM(a.valorDaConsulta), 0) "
                     + "FROM Agendamento a "
                     + "WHERE a.statuspacienteagendamento = :statusPaciente "
-                    + "AND a.statusagendamento IN (:statusAgendamento1, :statusAgendamento2) "
-                    + "AND a.statuspagamento = :statusPagamento ",
+                    + "AND (a.statusagendamento IS NULL OR a.statusagendamento <> :statusCancelado) "
+                    + "AND a.statuspagamento = :statusPagamento "
+                    + "AND a.dataAgendamento >= :inicioMes "
+                    + "AND a.dataAgendamento <= :fimMes",
                     BigDecimal.class)
                     .setParameter("statusPaciente", StatusPacienteAgendamentoDocumento.ATIVO)
-                    .setParameter("statusAgendamento1", StatusAgendamento.AGENDADO)
-                    .setParameter("statusAgendamento2", StatusAgendamento.REALIZADO)
+                    .setParameter("statusCancelado", StatusAgendamento.CANCELADO)
                     .setParameter("statusPagamento", StatusPagamento.PAGO)
+                    .setParameter("inicioMes", inicioMes)
+                    .setParameter("fimMes", fimMes)
                     .getSingleResult();
 
-            return faturamento;
+            return faturamento != null ? faturamento : BigDecimal.ZERO;
 
         } finally {
             em.close();
@@ -313,17 +320,19 @@ public class AgendamentoJPA implements AgendamentoDAO {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
-
+            //2027-01-01 Guilherme: Exclui agendamentos cancelados da contagem de pagamentos pendentes
             Long totalPacientesAtivos = em.createQuery(
                     "SELECT COUNT(a) FROM Agendamento a "
                     + "WHERE a.statuspacienteagendamento = :statuspaciente "
-                    + "AND a.statuspagamento = :statuspagamento",
+                    + "AND a.statuspagamento = :statuspagamento "
+                    + "AND (a.statusagendamento IS NULL OR a.statusagendamento <> :statusCancelado)",
                     Long.class)
                     .setParameter("statuspaciente", StatusPacienteAgendamentoDocumento.ATIVO)
                     .setParameter("statuspagamento", StatusPagamento.PENDENTE)
+                    .setParameter("statusCancelado", StatusAgendamento.CANCELADO)
                     .getSingleResult();
 
-            return totalPacientesAtivos.intValue();
+            return totalPacientesAtivos != null ? totalPacientesAtivos.intValue() : 0;
 
         } finally {
             em.close();

@@ -4,6 +4,8 @@
  */
 package com.mycompany.sistemaintegramind.View.Avisos;
 
+import com.mycompany.sistemaintegramind.util.Utilitarios.TelasUtil.LicencaTelasDesignUtil;
+
 /**
  *
  * @author Micro
@@ -19,6 +21,8 @@ public class ExpiraLicenca1DiaView extends javax.swing.JFrame {
         initComponents();
          //2026-11-28 Juliano: Fecha somente a janela de aviso
         btnDarOK1Dia.addActionListener(e -> dispose());
+        //2026-12-29 Guilherme: Aplica o design visual de aviso de 1 dia mantendo a lógica original
+        LicencaTelasDesignUtil.aplicarEstiloAvisoVencimento(this, btnDarOK1Dia, 1);
         
     }
 

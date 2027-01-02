@@ -18,6 +18,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import javax.swing.SwingWorker;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
@@ -33,6 +35,12 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
     private DefaultTableModel modeloTabelaListarTodosAgendamentos;
     private AgendamentoJPA agendamentojpa = new AgendamentoJPA();
     private Paciente paciente;
+
+    //2026-12-30 Guilherme: Controle de recarregamento assíncrono para evitar travar a interface ao trocar para a aba Agendamento
+    private static final long INTERVALO_RECARGA_SILENCIOSA_MS = 5_000L;
+    private Long ultimoPacienteCarregadoId = null;
+    private long ultimoCarregamentoMs = 0L;
+    private boolean recarregandoAssincrono = false;
 
     public FichaAgendamentoView(Paciente paciente) {
         this.paciente = paciente;
@@ -199,7 +207,17 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
 
 
     private void tblListarAgendamentosDeUmPacienteAncestorAdded(javax.swing.event.AncestorEvent evt) {//GEN-FIRST:event_tblListarAgendamentosDeUmPacienteAncestorAdded
-       recarregarAgendamentoPorPaciente(paciente);
+        //2026-12-30 Guilherme: Evita consulta síncrona repetida na EDT toda vez que o usuário volta para esta aba
+        if (paciente == null) {
+            return;
+        }
+        Long idAtual = paciente.getId();
+        boolean mesmoPaciente = Objects.equals(ultimoPacienteCarregadoId, idAtual);
+        long decorrido = System.currentTimeMillis() - ultimoCarregamentoMs;
+        if (mesmoPaciente && ultimoCarregamentoMs > 0L && decorrido < INTERVALO_RECARGA_SILENCIOSA_MS) {
+            return;
+        }
+        recarregarAgendamentoAssincrono(paciente);
     }//GEN-LAST:event_tblListarAgendamentosDeUmPacienteAncestorAdded
 
     private void tblListarAgendamentosDeUmPacienteMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblListarAgendamentosDeUmPacienteMouseClicked
@@ -267,16 +285,42 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
 
     }
 
-    private void recarregarAgendamentoPorPaciente(Paciente novoPaciente) {
+    //2026-12-30 Guilherme: Executa a busca de agendamentos fora da EDT para troca de aba instantânea
+    private void recarregarAgendamentoAssincrono(Paciente pacienteAlvo) {
+        if (pacienteAlvo == null || recarregandoAssincrono) {
+            return;
+        }
+        recarregandoAssincrono = true;
+        final Long idAlvo = pacienteAlvo.getId();
+        new SwingWorker<List<Agendamento>, Void>() {
+            @Override
+            protected List<Agendamento> doInBackground() {
+                return agendamentojpa.listarAgendamentosPorPacientes(pacienteAlvo);
+            }
 
+            @Override
+            protected void done() {
+                recarregandoAssincrono = false;
+                try {
+                    if (paciente == null || !Objects.equals(paciente.getId(), idAlvo)) {
+                        return;
+                    }
+                    List<Agendamento> agendamentos = get();
+                    aplicarAgendamentosNaTabela(agendamentos, idAlvo);
+                } catch (Exception e) {
+                    System.err.println("Erro ao recarregar agendamentos do paciente: " + e.getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    //2026-12-30 Guilherme: Aplica a lista já consultada na JTable mantendo formatação e ícones originais
+    private void aplicarAgendamentosNaTabela(List<Agendamento> agendamentos, Long pacienteId) {
         //2026-10-03 Juliano: definindo os campos que estarão na minha tabela
         modeloTabelaListarTodosAgendamentos = GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.formatarTabelaAgendamento(modeloTabelaListarTodosAgendamentos);
 
         //2026-10-03 Juliano: Utilizando a definição criada anteriormente
         tblListarAgendamentosDeUmPaciente.setModel(modeloTabelaListarTodosAgendamentos);
-
-        //2026-10-03 Juliano: Buscando os agendamentos
-        List<Agendamento> agendamentos = agendamentojpa.listarAgendamentosPorPacientes(novoPaciente);
 
         // 2026-10-03 Juliano: Limpando as linhas existentes
         modeloTabelaListarTodosAgendamentos.setRowCount(0);
@@ -286,6 +330,15 @@ public class FichaAgendamentoView extends javax.swing.JPanel {
 
         //2026-10-03 Juliano: Carregando os agendamentos na tabela
         GerenciadorDeCarregamentoEFormatacaoDaTabelaDeAgendamentos.carregarAgendamento(modeloTabelaListarTodosAgendamentos, agendamentos);
+
+        this.ultimoPacienteCarregadoId = pacienteId;
+        this.ultimoCarregamentoMs = System.currentTimeMillis();
+    }
+
+    private void recarregarAgendamentoPorPaciente(Paciente novoPaciente) {
+        //2026-10-03 Juliano: Buscando os agendamentos
+        List<Agendamento> agendamentos = agendamentojpa.listarAgendamentosPorPacientes(novoPaciente);
+        aplicarAgendamentosNaTabela(agendamentos, novoPaciente != null ? novoPaciente.getId() : null);
     }
 
     public com.mycompany.sistemaintegramind.View.Componentes.SeletorPacienteHeader getSeletorPacienteHeader() {

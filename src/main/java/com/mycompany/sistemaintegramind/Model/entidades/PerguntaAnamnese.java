@@ -45,6 +45,10 @@ public class PerguntaAnamnese extends Entidade implements Serializable {
     @Column(name = "opcoes_texto", columnDefinition = "TEXT")
     private String opcoesTexto;
 
+    //2026-12-30 Guilherme: Campo opcional para vincular a pergunta a um dado do cadastro do Paciente (preenchimento automatico)
+    @Column(name = "campo_auto_preenchimento", length = 80)
+    private String campoAutoPreenchimento;
+
     @Transient
     private List<String> opcoes = new ArrayList<>();
 
@@ -56,9 +60,17 @@ public class PerguntaAnamnese extends Entidade implements Serializable {
     }
 
     public PerguntaAnamnese(String enunciado, Integer ordem, TipoPerguntaAnamnese tipoPergunta, List<String> opcoes) {
+        this(enunciado, ordem, tipoPergunta, opcoes, null);
+    }
+
+    //2026-12-30 Guilherme: Construtor com suporte ao campo de preenchimento automatico do paciente
+    public PerguntaAnamnese(String enunciado, Integer ordem, TipoPerguntaAnamnese tipoPergunta, List<String> opcoes, String campoAutoPreenchimento) {
         this.enunciado = enunciado;
         this.ordem = ordem;
         this.tipoPergunta = tipoPergunta;
+        this.campoAutoPreenchimento = (campoAutoPreenchimento != null && !campoAutoPreenchimento.isBlank())
+                ? campoAutoPreenchimento.trim()
+                : null;
         setOpcoes(opcoes);
     }
 
@@ -133,6 +145,17 @@ public class PerguntaAnamnese extends Entidade implements Serializable {
 
     public void setTipoPergunta(TipoPerguntaAnamnese tipoPergunta) {
         this.tipoPergunta = tipoPergunta;
+    }
+
+    //2026-12-30 Guilherme: Getter e setter do campo de preenchimento automatico do paciente
+    public String getCampoAutoPreenchimento() {
+        return campoAutoPreenchimento;
+    }
+
+    public void setCampoAutoPreenchimento(String campoAutoPreenchimento) {
+        this.campoAutoPreenchimento = (campoAutoPreenchimento != null && !campoAutoPreenchimento.isBlank())
+                ? campoAutoPreenchimento.trim()
+                : null;
     }
 
     public List<String> getOpcoes() {
